@@ -1,0 +1,27 @@
+{
+  "id": "pine-valley",
+  "name": "Pine Valley",
+  "weather": { "clear": 4, "rain": 4, "snow": 2, "fog": 3 },
+  "cruise": { "min": 52, "max": 78 },
+  "scenery": {
+    "_note": "'base' is how many pixels below the horizon a layer stands; scroll speed follows from it, so layers always agree with the ground. Give 'speed' to override (far things).",
+    "waterTo": 27,
+    "field": { "ramp": ["#101c1f", "#24392f", "#47604a", "#7c8c68"], "snow": ["#5a6f92", "#8ea3c0", "#c5d4e4", "#f4f7fb"] },
+    "layers": [
+      { "id": "range", "generator": "terrain", "seed": 11, "width": 1280, "height": 128, "base": 1, "speed": 0.006, "haze": 0.40, "snowline": 0.36,
+        "params": { "amp": 112, "rough": 2.6, "ridged": 1, "floor": 14 }, "ramp": ["#141c2e", "#36425c", "#8290ab", "#f2f5fa"] },
+      { "id": "hills", "generator": "terrain", "seed": 23, "width": 1440, "height": 92, "base": 2, "speed": 0.028, "haze": 0.30,
+        "params": { "amp": 78, "rough": 1.7, "ridged": 0, "floor": 4, "forest": 1, "villages": 6 }, "ramp": ["#0d181c", "#22363a", "#40594f", "#7d8f78"] },
+      { "id": "lakeside", "generator": "pines", "seed": 5, "width": 1900, "height": 100, "base": 31, "haze": 0.15,
+        "params": { "count": 58, "min": 22, "max": 64, "clump": 0.68, "birch": 0.10, "bank": 8 }, "ramp": ["#0a1418", "#1a2f2c", "#365245", "#748a68"] },
+      { "id": "midwood", "generator": "pines", "seed": 41, "width": 2300, "height": 170, "base": 52, "haze": 0.06,
+        "params": { "count": 34, "min": 62, "max": 138, "clump": 0.72, "birch": 0.22, "bank": 5 }, "ramp": ["#081013", "#152824", "#2f4a3b", "#6b8260"] },
+      { "id": "fence", "generator": "fence", "seed": 8, "width": 1600, "height": 22, "base": 88, "haze": 0.03,
+        "params": { "gap": 34 }, "ramp": ["#0a0c10", "#1f2226", "#43423f", "#7e776a"] },
+      { "id": "poles", "generator": "poles", "seed": 3, "width": 1500, "height": 170, "base": 124, "haze": 0.0,
+        "params": { "gap": 750 }, "ramp": ["#07080c", "#17171a", "#34302d", "#6d6254"] },
+      { "id": "verge", "generator": "brush", "seed": 17, "width": 2600, "height": 62, "base": 150, "haze": 0.0,
+        "params": { "clumps": 11 }, "ramp": ["#04080a", "#0b1615", "#182a24", "#33493a"] }
+    ]
+  }
+}

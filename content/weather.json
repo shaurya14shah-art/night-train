@@ -1,0 +1,11 @@
+{
+  "_note": "Each spell of weather lasts blockMinutes and melts into the next over blendMinutes. What falls is picked from the line's weather weights.",
+  "blockMinutes": 11,
+  "blendMinutes": 2.5,
+  "kinds": {
+    "clear": { "rain": 0,   "snow": 0, "fog": 0.08, "cloud": 0.22 },
+    "rain":  { "rain": 1,   "snow": 0, "fog": 0.34, "cloud": 0.92 },
+    "snow":  { "rain": 0,   "snow": 1, "fog": 0.30, "cloud": 0.80 },
+    "fog":   { "rain": 0,   "snow": 0, "fog": 1,    "cloud": 0.55 }
+  }
+}

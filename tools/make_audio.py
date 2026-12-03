@@ -1,0 +1,193 @@
+"""Synthesises every sound in Night Train from scratch (numpy only). Run: npm run audio"""
+import os, subprocess, wave
+import numpy as np
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "public", "audio")
+SR = 32000
+rng = np.random.default_rng(7)
+
+
+def save(name, x, peak=0.8, sr=SR):
+    x = x / (np.max(np.abs(x)) + 1e-9) * peak
+    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+
+
+def t(sec): return np.arange(int(sec * SR)) / SR
+
+
+def band(x, lo, hi, order=2):
+    """Zero-phase band filter. Circular, so periodic input stays periodic (seamless loops)."""
+    f = np.fft.rfftfreq(len(x), 1 / SR) + 1e-6
+    g = 1 / np.sqrt(1 + (f / hi) ** (2 * order))
+    if lo > 0: g = g / np.sqrt(1 + (lo / f) ** (2 * order))
+    return np.fft.irfft(np.fft.rfft(x) * g, len(x))
+
+
+def conv(a, b):
+    n = 1 << int(np.ceil(np.log2(len(a) + len(b))))
+    return np.fft.irfft(np.fft.rfft(a, n) * np.fft.rfft(b, n), n)[: len(a) + len(b)]
+
+
+def verb(x, sec, hi, mix, pre=0.02):
+    tt = t(sec)
+    ir = rng.standard_normal(len(tt)) * np.exp(-6.0 * tt / sec)
+    ir = band(ir, 120, hi)
+    ir = np.concatenate([np.zeros(int(pre * SR)), ir / np.sqrt(np.sum(ir ** 2))])
+    wet = conv(x, ir)
+    out = wet * mix
+    out[: len(x)] += x * (1 - mix * 0.5)
+    return out
+
+
+# ---------- wheels ----------
+def clack(f0, body, ping):
+    tt = t(0.42)
+    thud = np.sin(2 * np.pi * (f0 * tt + 2.2 * (1 - np.exp(-tt * 45)))) * np.exp(-tt * 20)
+    knock = band(rng.standard_normal(len(tt)) * np.exp(-tt * 95), 260, 1500)
+    ring = sum(np.sin(2 * np.pi * f * tt + p) * np.exp(-tt * d) for f, p, d in
+               [(612, 0, 34), (1130, 1, 46), (1874, 2, 60)])
+    x = thud * body + knock * 1.6 + ring * ping
+    x[:60] *= np.linspace(0, 1, 60)
+    return verb(x, 0.35, 1400, 0.35, 0.004)
+
+
+save("clack-a", clack(74, 1.0, 0.07), 0.75)
+save("clack-b", clack(62, 1.1, 0.05), 0.75)
+
+n = SR * 10
+noise = rng.standard_normal(n)
+tt = np.arange(n) / SR
+rumble = band(noise, 28, 150, 2) * (1 + 0.25 * np.sin(2 * np.pi * tt * 0.3)) * 3.0
+rumble += band(rng.standard_normal(n), 250, 700, 1) * 0.18 * (1 + 0.4 * np.sin(2 * np.pi * tt * 0.2 + 1))
+save("rumble", rumble, 0.7)
+
+# ---------- weather ----------
+rain = band(rng.standard_normal(n), 500, 5200, 1) * 0.35
+for _ in range(1500):  # drops on the roof and glass, wrapped so the loop has no seam
+    L = int(rng.uniform(0.008, 0.03) * SR)
+    k = np.arange(L) / SR
+    f = rng.uniform(700, 3400)
+    d = np.sin(2 * np.pi * f * k) * np.exp(-k * rng.uniform(160, 420)) * rng.uniform(0.1, 1) ** 2.5 * 1.5
+    rain[(int(rng.integers(n)) + np.arange(L)) % n] += d
+save("rain", band(rain, 160, 6000, 1), 0.6)
+
+wind = np.zeros(n)
+for lo, hi, r, ph in [(180, 420, 0.1, 0), (350, 700, 0.2, 2), (600, 1100, 0.3, 4)]:
+    wind += band(rng.standard_normal(n), lo, hi, 3) * (0.55 + 0.45 * np.sin(2 * np.pi * r * tt + ph))
+save("wind", wind, 0.55)
+
+
+# ---------- horn ----------
+def horn(chord, sec):
+    tt = t(sec)
+    x = np.zeros(len(tt))
+    for i, f in enumerate(chord):
+        bend = 1 - 0.035 * np.exp(-tt * 14) - 0.02 * np.clip((tt - sec + 0.25) / 0.25, 0, 1)
+        ph = 2 * np.pi * np.cumsum(f * bend * (1 + 0.0012 * np.sin(2 * np.pi * (4.3 + i * 0.3) * tt))) / SR
+        for h in range(1, 11):
+            x += np.sin(h * ph + i) * np.exp(-((h - 2.2) ** 2) / 14) / len(chord)
+    env = np.clip(tt / 0.12, 0, 1) * np.clip((sec - tt) / 0.22, 0, 1)
+    return x * env ** 1.4
+
+
+CH = [311.1, 370.0, 415.3, 493.9, 622.3]
+save("horn", verb(band(horn(CH, 1.9), 150, 1700), 3.2, 1500, 0.55, 0.03), 0.7)
+far = np.concatenate([horn([f * 0.94 for f in CH], 2.1), np.zeros(int(0.7 * SR)), horn([f * 0.94 for f in CH], 2.8)])
+save("horn-far", verb(band(far, 180, 700, 2), 5.5, 800, 0.92, 0.09), 0.6)
+
+
+# ---------- things you touch ----------
+def tick(fs, dec, sec=0.09, nz=0.5, hi=6000):
+    tt = t(sec)
+    x = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt * dec) for f in fs) / len(fs)
+    x += band(rng.standard_normal(len(tt)) * np.exp(-tt * dec * 2.6), 500, hi) * nz
+    return x * np.clip((sec - tt) / 0.01, 0, 1)
+
+
+save("dial", tick([1450, 2310], 130, nz=0.9), 0.45)
+sw = np.zeros(int(0.22 * SR)); a = tick([420, 980], 90, nz=1.4); b = tick([310, 1250], 80, nz=1.0)
+sw[: len(a)] += a * 0.6; o = int(0.055 * SR); sw[o: o + len(b)] += b
+save("switch", sw, 0.55)
+tt = t(0.9)
+hiss = band(rng.standard_normal(len(tt)), 900, 5200, 1) * np.clip(tt / 0.02, 0, 1) * np.exp(-tt * 5)
+k = tick([150, 330], 45, 0.16, 1.0, 1800); hiss[: len(k)] += k * 1.4
+save("cord", hiss, 0.5)
+save("clink", verb(tick([2890, 4370, 6120], 26, 0.35, 0.05), 0.4, 6000, 0.2), 0.35)
+
+
+# ---------- felt piano ----------
+def note(m, dur, vel):
+    f = 440 * 2 ** ((m - 69) / 12)
+    tail = min(dur + 1.2, 7.5)
+    tt = t(tail)
+    x = np.zeros(len(tt))
+    B = 0.00022 * 2 ** ((m - 60) / 14)
+    for h in range(1, 18):
+        fh = f * h * np.sqrt(1 + B * h * h)
+        if fh > 5200: break
+        amp = h ** -(1.75 - 0.5 * vel) * (0.25 + abs(np.sin(np.pi * h / 7.3)))
+        d = (0.32 + f * 0.0011) * (1 + 0.30 * (h - 1))
+        env = 0.72 * np.exp(-tt * d * 2.6) + 0.28 * np.exp(-tt * d * 0.75)
+        x += amp * env * (np.sin(2 * np.pi * fh * 0.99985 * tt) + np.sin(2 * np.pi * fh * 1.00018 * tt + 0.6))
+    felt = band(rng.standard_normal(len(tt)) * np.exp(-tt * 60), 60, 420) * 1.5
+    x = x + felt * (0.35 + vel)
+    x *= np.clip(tt / 0.007, 0, 1) * np.clip((tail - tt) / 1.1, 0, 1)
+    return x * vel
+
+
+BEAT = 60 / 66
+# (bass, rootless voicing) per half-bar or bar; the voice-leading moves by step throughout
+Fm9, Em7, A7, Dm9 = (41, [57, 60, 64, 67]), (40, [55, 59, 62, 67]), (45, [55, 58, 61, 66]), (38, [53, 57, 60, 64])
+Cm7, F13, Bb, Am7 = (36, [51, 55, 58, 62]), (41, [51, 55, 57, 62]), (46, [50, 53, 57, 60]), (45, [52, 55, 60, 64])
+Gm9, Csus, Bbm6 = (43, [53, 58, 62, 69]), (36, [53, 58, 62, 67]), (46, [49, 53, 55, 60])
+D7 = (38, [54, 60, 63, 69])
+A = [[Fm9], [Em7, A7], [Dm9], [Cm7, F13], [Bb], [Am7], [Gm9], [Csus]]
+Bs = [[Bb], [Bbm6], [Am7], [D7], [Gm9], [Csus], [Fm9], [Csus]]
+# melody: (bar, beat, midi, beats)
+mA = [(0, 1, 72, 1), (0, 2, 76, .67), (0, 2.67, 74, 1.3), (1, 1, 71, 1), (1, 2.33, 70, 1.6), (2, .5, 69, 3), (3, 1.67, 67, .5),
+      (3, 2.33, 69, .6), (3, 3, 72, 1), (4, .5, 74, 1.5), (4, 2, 77, 2), (5, 1, 76, 1), (5, 2.67, 72, 1.3), (6, 1, 70, .67),
+      (6, 1.67, 69, .6), (6, 2.33, 65, 1.6), (7, 1, 67, 3)]
+mA2 = [(0, 1, 72, .67), (0, 1.67, 76, .6), (0, 2.33, 79, 1.6), (1, 1, 78, .67), (1, 2.33, 73, 1.4), (2, .5, 76, 1.5), (2, 2, 72, 2),
+       (4, 1, 77, .67), (4, 1.67, 76, .6), (4, 2.33, 74, 1.6), (5, 1, 72, 3), (6, 1.67, 74, .6), (6, 2.33, 72, .6), (6, 3, 69, 1), (7, 1.5, 67, 2.5)]
+mB = [(0, 2, 81, 2), (1, 1, 79, 1), (1, 2, 77, 2), (2, 1, 76, 1), (2, 2.67, 79, 1.3), (3, .5, 78, 1), (3, 2, 75, 2),
+      (4, 1, 74, .67), (4, 1.67, 77, 2.3), (5, 1, 74, 1), (5, 2.33, 72, 1.6), (6, .5, 69, 3.5)]
+mEnd = [(0, 1, 72, 1), (0, 2, 76, 2), (2, 1, 72, 1), (2, 2.67, 69, 1.3), (4, 1, 74, 2), (5, 1, 72, 2), (6, 1, 69, 1), (6, 2.5, 67, 1.5), (7, 1, 69, 3)]
+total = 32 * 4 * BEAT + 8
+mix = np.zeros(int(total * SR) + SR * 10)
+
+
+def put(beat, m, dur, vel):
+    s = beat * BEAT + rng.normal(0, 0.009) + 0.4
+    x = note(m, dur * BEAT, vel * rng.uniform(0.88, 1.08))
+    i = max(0, int(s * SR)); mix[i: i + len(x)] += x
+
+
+for sec, (chords, mel) in enumerate([(A, mA), (A, mA2), (Bs, mB), (A, mEnd)]):
+    for b, bar in enumerate(chords):
+        base = (sec * 8 + b) * 4
+        if sec == 3 and b == 7: bar = [Fm9]
+        span = 4 / len(bar)
+        for c, (root, v) in enumerate(bar):
+            s = base + c * span
+            put(s, root, span, 0.42)
+            if span == 4: put(s + 2.67, root + 7, 1.6, 0.22)
+            if (b + sec) % 2 == 0 or span < 4:
+                for i, m in enumerate(v): put(s + 0.04 * i + 0.02, m, span, 0.21)
+            else:
+                for i, m in enumerate(v + v[-2:0:-1]): put(s + 0.5 + i * 0.5 + (0.08 if i % 2 else 0), m, 2.4, 0.19)
+    for b, bt, m, d in mel: put((sec * 8 + b) * 4 + bt, m, d + 1, 0.38)
+
+x = mix[: int(total * SR)]
+wow = np.arange(len(x)) / SR
+x = np.interp(wow + 0.0011 * np.sin(2 * np.pi * 0.43 * wow) + 0.00012 * np.sin(2 * np.pi * 5.1 * wow), wow, x)
+x = verb(band(x, 45, 3000, 1), 2.4, 2600, 0.42)[: len(x)]
+dust = np.zeros(len(x))
+idx = rng.integers(0, len(x), int(total * 5)); dust[idx] = rng.standard_normal(len(idx)) ** 3
+x = x / np.max(np.abs(x)) + band(dust, 900, 6000, 1) * 0.035 + band(rng.standard_normal(len(x)), 300, 3500, 1) * 0.0035
+ends = np.clip(wow / 0.35, 0, 1) * np.clip((total - wow) / 3, 0, 1)
+save("piano-evening", x * ends, 0.85)
+p = os.path.join(OUT, "piano-evening")
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", p + ".wav", "-b:a", "96k", p + ".mp3"], check=True)
+os.remove(p + ".wav")

@@ -1,0 +1,15 @@
+{
+  "_note": "Colours of the world by local hour. The renderer blends between neighbouring keys and wraps at midnight. 'lights' is how many windows are lit out there; 'cabin' is the light falling into the carriage.",
+  "keys": [
+    { "hour": 0.0,  "top": "#060b20", "mid": "#0c1a3f", "low": "#183462", "horizon": "#2c5680", "ambient": "#3d62a0", "haze": "#1c3d69", "cabin": "#39406a", "stars": 1.0,  "lights": 0.45 },
+    { "hour": 4.3,  "top": "#070e26", "mid": "#101f48", "low": "#21406e", "horizon": "#41658c", "ambient": "#42659e", "haze": "#234470", "cabin": "#3b426c", "stars": 0.95, "lights": 0.35 },
+    { "hour": 5.5,  "top": "#101c4a", "mid": "#33407c", "low": "#80608f", "horizon": "#e0908a", "ambient": "#656fa8", "haze": "#5f6297", "cabin": "#57578a", "stars": 0.45, "lights": 0.6 },
+    { "hour": 6.6,  "top": "#4c6ba0", "mid": "#9a98b8", "low": "#eab09a", "horizon": "#ffd79c", "ambient": "#c4acb4", "haze": "#c9a4a8", "cabin": "#b59a98", "stars": 0.0,  "lights": 0.3 },
+    { "hour": 9.0,  "top": "#6f95ae", "mid": "#9bb7c0", "low": "#c3d0ca", "horizon": "#e2e0cd", "ambient": "#c6d0ce", "haze": "#b0c3c6", "cabin": "#c3c4bd", "stars": 0.0,  "lights": 0.0 },
+    { "hour": 15.5, "top": "#6a8dab", "mid": "#9db2bb", "low": "#cfcdbc", "horizon": "#efdcb6", "ambient": "#cfc8ba", "haze": "#b9bebc", "cabin": "#c8bfae", "stars": 0.0,  "lights": 0.0 },
+    { "hour": 17.2, "top": "#4e6a9a", "mid": "#a98da2", "low": "#e59f74", "horizon": "#ffca80", "ambient": "#c8977e", "haze": "#c0918c", "cabin": "#bd8f78", "stars": 0.0,  "lights": 0.3 },
+    { "hour": 18.3, "top": "#18265a", "mid": "#50407f", "low": "#b3587a", "horizon": "#f28c62", "ambient": "#775d98", "haze": "#72537f", "cabin": "#7a5878", "stars": 0.2,  "lights": 0.9 },
+    { "hour": 19.4, "top": "#0b1536", "mid": "#1a2f63", "low": "#3b5a8f", "horizon": "#7f80a6", "ambient": "#4867a4", "haze": "#335283", "cabin": "#474a76", "stars": 0.7,  "lights": 1.0 },
+    { "hour": 21.5, "top": "#070d25", "mid": "#0e1d44", "low": "#1b386a", "horizon": "#335f8b", "ambient": "#4067a6", "haze": "#1f426f", "cabin": "#3b426c", "stars": 1.0,  "lights": 0.9 }
+  ]
+}
