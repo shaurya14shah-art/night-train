@@ -105,6 +105,32 @@ const night = await p.evaluate(() => {
 ok('40 legs, every station reached, none stuck', night.n === 40 && night.seen.length === 4 && night.forks > 5 && !night.back, JSON.stringify(night));
 ok('every leg lasts 5 to 20 minutes', night.min >= 5 && night.max <= 20, `${night.min.toFixed(1)} to ${night.max.toFixed(1)} min`);
 
+// ---- sightings and the field journal ----
+await p.evaluate(() => { nt.save.patch = () => {}; localStorage.clear(); });
+const night2 = async (q) => { await p.goto(`http://localhost:5420/?${q}`); await p.waitForSelector('#app.ready'); await p.evaluate(() => { const { ride: r, train: t } = nt; r.running = true; r.metres = 1000; t.speed = 18; }); };
+await night2('hour=23&weather=clear');
+const pool = await p.evaluate(() => { const e = (h, k) => nt.spotter.eligible(h, k).map((s) => s.id).sort().join(); return { clear23: e(23, 'clear'), fog23: e(23, 'fog'), rain2: e(2, 'rain'), clear20: e(20, 'clear'), noon: e(12, 'clear'), rainNoon: e(12, 'rain') }; });
+ok('the right things in the right weather and hour', pool.clear23 === 'aurora,shooting-star,stag' && pool.fog23 === 'ghost-train,lone-house,stag' && pool.rain2 === 'lone-house' && pool.clear20 === 'fireflies,shooting-star,stag' && pool.noon === 'stag' && pool.rainNoon === '', JSON.stringify(pool));
+const rate = await p.evaluate(() => { const c = {}; let n = 0; for (let i = 0; i < 20 * 3600; i++) { nt.ride.metres = 1500; const s = nt.spotter.tick(1, 23, 'clear', false); if (s) { n++; c[s.id] = (c[s.id] ?? 0) + 1; } } nt.ride.choice = { picked: null }; let during = 0; for (let i = 0; i < 2000; i++) if (nt.spotter.tick(1, 23, 'clear', false)) during++; nt.ride.choice = null; return { every: +(1200 / n).toFixed(1), c, during }; });
+ok('a sighting every two to three minutes, rare ones rarest, none at a fork', rate.every > 2 && rate.every < 3.5 && rate.c.aurora < rate.c.stag && rate.c.stag < rate.c['shooting-star'] && !rate.during, JSON.stringify(rate));
+for (const [id, q] of [['shooting-star', 'hour=23&weather=clear'], ['fireflies', 'hour=20&weather=clear'], ['stag', 'hour=19&weather=clear'], ['lone-house', 'hour=22&weather=rain'], ['aurora', 'hour=23&weather=clear'], ['ghost-train', 'hour=23&weather=fog']]) {
+  await night2(`${q}&sight=${id}`); await p.waitForFunction(() => nt.land.passing?.bounds, null, { timeout: 15000 }); const a = Date.now();
+  if (id === 'shooting-star') { const r = await p.locator('.pane').boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height - 60); ok('a miss is only a tap on the glass', await p.evaluate(() => !nt.save.data.journal['shooting-star'] && !nt.land.passing?.caught)); }
+  await p.waitForTimeout(id === 'shooting-star' ? 300 : 2500);
+  const pt = await p.evaluate(() => { const b = nt.land.passing?.bounds; if (!b) return null; const r = document.querySelector('.pane').getBoundingClientRect(), k = r.width / nt.land.w; return [r.x + (k * (b.x0 + b.x1)) / 2, r.y + (k * (b.y0 + b.y1)) / 2]; });
+  if (pt) await p.mouse.click(...pt); await p.waitForTimeout(400);
+  const got = await p.evaluate((id) => ({ r: nt.save.data.journal[id], loose: document.querySelectorAll('.loose').length }), id);
+  await p.waitForFunction(() => !nt.land.passing, null, { timeout: 40000 }); const life = (Date.now() - a) / 1000;
+  ok(`${id} can be caught`, got.r?.count === 1 && got.loose === 1 && life > 3 && life < 26, `on screen ${life.toFixed(0)}s, "${got.r?.where}"`);
+}
+await p.waitForTimeout(1500); ok('the sketch is tucked into the book', await p.locator('.loose').count() === 0);
+await p.evaluate(() => { const j = { ...nt.save.data.journal }; delete j.fireflies; nt.save.patch({ journal: j }); nt.ride.running = false; });
+await p.getByRole('button', { name: 'Field journal' }).click();
+const pg = await p.locator('.leaf').allTextContents(); ok('seen pages are written up, unseen ones only hint', pg[0].includes('Shooting star') && pg[0].includes('Had tea') && !pg[1].includes('Fireflies') && pg[1].includes('meadow'), pg[1]);
+await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); ok('pages turn, and stop at the last', (await p.locator('.leaf').allTextContents())[1].includes('The other train') && await p.getByRole('button', { name: 'Next page' }).count() === 0);
+await p.keyboard.press('Escape'); await night2('hour=23&weather=clear&sight=aurora'); await p.waitForFunction(() => nt.land.passing?.bounds, null, { timeout: 15000 });
+await p.getByRole('button', { name: 'Window', exact: true }).focus(); await p.keyboard.press('Enter'); ok('the keyboard can catch one too, and repeats are tallied', await p.evaluate(() => nt.save.data.journal.aurora.count) === 2);
+
 // ---- a save from step 2 ----
 await p.evaluate(() => { nt.save.patch = () => {}; const s = { first: 5, last: 5, count: 2 }; localStorage.setItem('night-train', JSON.stringify({ v: 1, volume: 0.4, lamp: true, ride: { line: 'pine-valley', at: 2, dir: 1, metres: 900 }, stubs: { mossgate: s, 'saint-alder': s, 'resin-mill': s }, unstamped: null })); });
 await p.reload(); await p.waitForSelector('#app.ready');

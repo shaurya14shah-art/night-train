@@ -1,9 +1,10 @@
 import { Container, RenderTexture, type Renderer } from 'pixi.js';
-import type { LineSpec, PlaceSpec, WeatherMix } from '../core/content';
+import type { LineSpec, PlaceSpec, SightingSpec, WeatherMix } from '../core/content';
 import type { SkyState } from '../core/clock';
 import { paintLayer } from '../art/scenery';
 import { STATION, paintStation, type StationArt } from '../art/station';
 import { clamp, hex, mod, type RGB } from '../core/util';
+import { Passing } from './sightings';
 import { Quad, f, v2, v3 } from './quad';
 
 /** Near-track scroll: art pixels per metre for something standing 120px below the horizon. */
@@ -186,6 +187,9 @@ export class Landscape {
   private layers: { q: Quad; speed: number; haze: number; far: number; w: number; near: boolean }[] = [];
   private platforms = new Map<string, { q: Quad; art: StationArt }>();
   private platformLayer = new Container();
+  /** Whatever is drifting past just now. */
+  passing: Passing | null = null;
+  private bases: { base: number; mesh: Container }[] = [];
   /** Warm light from platform lamps sliding past the window, 0..1. */
   sweep = 0;
   private driftX = 0; private driftY = 0; private run = 0;
@@ -241,6 +245,7 @@ export class Landscape {
       (far ? this.back : this.front).addChild(q.mesh);
       if (spec.id === 'range') addMist(this.back, H - 56, 56, 0.15, 0.7);
       if (spec.id === 'lakeside') addMist(this.front, H - 4, 58, 2.4, 0.5);
+      if (!far) this.bases.push({ base: spec.base, mesh: q.mesh });
       this.layers.push({ q, speed: spec.speed !== undefined ? spec.speed * PX_PER_M : scrollAt(spec.base), haze: spec.haze, far: clamp(1 - spec.base / 150), w: spec.width, near });
     }
     if (!this.platformLayer.parent) this.front.addChild(this.platformLayer);
@@ -249,6 +254,14 @@ export class Landscape {
       uRain: f(), uSnow: f(), uTime: f(), uSlant: f(), uDriftX: f(), uDriftY: f(), uRun: f(), uTint: v3(),
     });
     this.front.addChild(this.fall.mesh);
+  }
+
+  /** Set something drifting past, at its proper depth among the trees. */
+  show(spec: SightingSpec) {
+    this.passing?.destroy();
+    const p = (this.passing = new Passing(spec, this.w, this.h, this.horizon));
+    if (p.behindHills) this.back.addChildAt(p.root, 1);
+    else { const next = this.bases.find((b) => b.base > (spec.base ?? 60)); this.front.addChildAt(p.root, next ? this.front.getChildIndex(next.mesh) : this.front.children.length - 1); }
   }
 
   private snowCol: RGB;
@@ -300,6 +313,10 @@ export class Landscape {
     }
     for (const m of this.mists) Object.assign(m.q.u, { uAmt: clamp((0.3 + 0.75 * wx.fog) * m.gain), uTime: t, uOff: (s.odo * m.speed) % 40000, uHaze: arr(haze), uHor: arr(dim(sky.horizon)) });
 
+    if (this.passing) {
+      this.passing.update({ time: s.time, dt: s.dt, speed: s.speed, scroll: scrollAt, amb, haze, fog: wx.fog, lights: clamp(sky.stars * 1.3), snow: s.settled });
+      if (this.passing.done) { this.passing.destroy(); this.passing = null; }
+    }
     this.driftX = (this.driftX + s.dt * (6 + s.speed * 9)) % 61200;
     this.driftY = (this.driftY + s.dt * 34) % 61200;
     this.run = (this.run + s.dt) % 900;
@@ -318,5 +335,5 @@ export class Landscape {
     }
     return this.bs;
   }
-  destroy() { this.back.destroy({ children: true }); this.front.destroy({ children: true }); this.bs?.destroy({ children: true }); this.backRT.destroy(true); this.rt.destroy(true); }
+  destroy() { this.passing?.destroy(); this.passing = null; this.back.destroy({ children: true }); this.front.destroy({ children: true }); this.bs?.destroy({ children: true }); this.backRT.destroy(true); this.rt.destroy(true); }
 }

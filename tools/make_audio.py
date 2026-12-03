@@ -234,3 +234,9 @@ pts = np.zeros(int(1.6 * SR))
 for k, (a, g) in enumerate([(0, 1), (.13, .8), (.36, .9), (.47, .7), (.80, .5), (.93, .4)]):
     c = clack(88 + 9 * (k % 3), 0.9, 0.16); i = int(a * SR); pts[i: i + len(c)] += (c * g)[: len(pts) - i]
 save("points", pts, 0.7)
+
+# ---------- the field journal ----------
+k = t(1.5); r2 = np.random.default_rng(11); env = np.zeros(len(k))
+for a, w, g in [(.06, .045, .8), (.19, .04, 1), (.31, .05, .7), (.44, .035, 1), (.58, .06, .8), (.76, .05, .9), (.93, .04, .6), (1.12, .09, .9)]: env += np.exp(-((k - a) / w) ** 2) * g
+save("pencil", band(r2.standard_normal(len(k)) * env * (0.6 + 0.4 * np.sin(2 * np.pi * 63 * k)), 1500, 5600, 1), 0.4)
+save("glass", verb(tick([1780, 2960], 75, 0.14, 0.25, 4000), 0.2, 4000, 0.2), 0.35)

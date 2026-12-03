@@ -4,6 +4,7 @@ import { content, type StationSpec } from './core/content';
 import { localHour, moonPhase, moonTrack, skyAt } from './core/clock';
 import { Ride, recordStub } from './core/ride';
 import { save } from './core/save';
+import { Spotter, recordSighting, whereabouts } from './core/spotter';
 import { RAIL, AXLES, Train } from './core/train';
 import { clamp } from './core/util';
 import { weatherAt } from './core/weather';
@@ -13,6 +14,7 @@ import { Cabin, DIALS, layoutFor } from './view/cabin';
 import { Controls } from './view/controls';
 import { Glass } from './view/glass';
 import { Landscape } from './view/landscape';
+import { Journal } from './view/journal';
 import { Lever } from './view/lever';
 import { MapSheet } from './view/map';
 import { Stubs } from './view/stubs';
@@ -80,7 +82,8 @@ function build() {
   glass.quad.mesh.position.set(L.win.x, L.win.y);
   stage = new Container(); stage.scale.set(k);
   stage.addChild(glass.quad.mesh, cabin.root);
-  controls.place(L, k); stubs.place(L, k); lever.place(L, k); map.place(L, k);
+  controls.place(L, k); stubs.place(L, k); lever.place(L, k); map.place(L, k); journal.place(L, k);
+  Object.assign(pane.style, { left: `${L.win.x * k}px`, top: `${L.win.y * k}px`, width: `${L.win.w * k}px`, height: `${L.win.h * k}px` });
   glass.settle(wx.rain, wx.snow, wx.fog, train.speed);
 }
 
@@ -103,6 +106,23 @@ const lever = new Lever(host, {
   tick: () => sound.play('ratchet', 0.45), rise: () => sound.cue('ratchet', 0.6, 0.7),
 });
 const map = new MapSheet(host, ride, { open: () => { void sound.wake(); sound.play('page', 0.7, 0.8); }, close: () => sound.play('paper', 0.6, 0.85) });
+const journal = new Journal(host, { page: () => { void sound.wake(); sound.play('page', 0.6, 1.1); }, pencil: () => sound.play('pencil', 0.6), paper: () => sound.play('paper', 0.5) });
+
+// ---------- looking out ----------
+const spotter = new Spotter(ride), pane = document.createElement('button');
+pane.type = 'button'; pane.className = 'spot pane'; pane.setAttribute('aria-label', 'Window'); (renderer.canvas as HTMLCanvasElement).after(pane);
+function look(x: number, y: number, anywhere = false) {
+  const p = land.passing;
+  if (p && !p.caught && p.bounds && (anywhere || p.hit(x, y))) {
+    p.caught = true; recordSighting(p.spec.id, whereabouts(ride), wx.kind);
+    void journal.snap(p.spec, { x: x + cabin.L.win.x, y: y + cabin.L.win.y });
+  } else { sound.play('glass', 0.35, 0.95 + Math.random() * 0.1); glass.jolt(14); }       // a knuckle on the pane
+}
+pane.addEventListener('click', (e) => {
+  if (e.detail === 0) { const b = land.passing?.bounds; look(b ? (b.x0 + b.x1) / 2 : 0, b ? (b.y0 + b.y1) / 2 : 0, true); return; }   // from the keyboard
+  look(e.offsetX / k, e.offsetY / k);
+});
+pane.addEventListener('pointermove', (e) => { const p = land.passing; pane.classList.toggle('found', !!p && !p.caught && p.hit(e.offsetX / k, e.offsetY / k)); });
 controls.plate.textContent = `${line.name} Line`;
 build();
 { const s = stops.find((x) => x.id === save.data.unstamped); if (s && ride.atPlatform && ride.here === s) stubs.offer(s); else if (s) save.patch({ unstamped: null }); }
@@ -131,6 +151,7 @@ setInterval(() => { if (document.hidden) advance(performance.now()); }, 250);
 function frame(now: number) {
   const dt = Math.min(0.1, Math.max(0, advance(now))), time = now / 1000, hour = localHour(), sky = skyAt(hour);
   const still = calm.matches;
+  if (!land.passing) { pane.classList.remove('found'); const s = spotter.tick(dt, hour, wx.kind, !!document.querySelector('dialog[open]')); if (s) land.show(s); }
   glass.update(dt, wx.rain, wx.snow, wx.fog, train.speed);
   cabin.update(dt, time, { cabin: sky.cabin, minutes: hour * 60, kmh: train.kmh, weather: DIALS.indexOf(wx.kind), volume, lampOn: save.data.lamp, still, along: ride.along, sweep: land.sweep });
   land.render(renderer, { sky, hour, wx, odo: train.odo, speed: train.speed, time, dt, settled, wet, moon: moonTrack(hour), phase: moonPhase(), lamp: cabin.lamp, station: ride.nearest, signal: ride.signal });
@@ -145,4 +166,4 @@ function frame(now: number) {
 let drawn = 0;
 requestAnimationFrame((n) => { last = n; frame(n); host.classList.add('ready'); });
 
-if (import.meta.env.DEV) Object.assign(window, { nt: { world, ride, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });
+if (import.meta.env.DEV) Object.assign(window, { nt: { world, ride, spotter, content, get land() { return land; }, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });

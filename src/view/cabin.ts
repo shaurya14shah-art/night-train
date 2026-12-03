@@ -9,6 +9,8 @@ export interface Layout {
   W: number; H: number; win: Rect; ledge: number; board: number; plaque: Rect;
   lamp: { x: number; y: number }; tea: { x: number; y: number }; cord: { x: number; y: number };
   stub: { x: number; y: number }; stamp: { x: number; y: number }; album: { x: number; y: number };
+  /** The field journal, lying on the album. */
+  journal: { x: number; y: number };
   /** The map drawer, let into the instrument board. */
   map: Rect;
   /** Brass strip showing the line; null when there is no room for it. */
@@ -26,6 +28,7 @@ export function layoutFor(W: number, H: number): Layout {
     lamp: { x: win.x + (tight ? 64 : 92), y: ledge + 5 }, tea: { x: win.x + (tight ? 112 : 152), y: ledge + 7 },
     cord: { x: win.x + win.w - (tight ? 62 : 92), y: 0 },
     stub: { x: Math.round(W / 2), y: ledge + 12 }, stamp: { x: Math.round(W / 2) + 70, y: ledge + 10 }, album: { x: Math.round(W / 2) + (tight ? 118 : 128), y: ledge + 10 },
+    journal: { x: Math.round(W / 2) + (tight ? 116 : 126), y: ledge - 4 },
     map: (() => { const a = cx + gap + 29, b = W - (tight ? 34 : 66) - 32, w = Math.min(104, b - a - 6); return { x: Math.round((a + b - w) / 2), y: cy - 15, w, h: 31 }; })(),
     route: cx - gap - 30 - 22 > 100 ? { x: 22, y: cy - 14, w: Math.min(230, cx - gap - 30 - 22), h: 14 } : null,
     clock: { x: cx - gap, y: cy }, speed: { x: cx, y: cy }, glass: { x: cx + gap, y: cy },

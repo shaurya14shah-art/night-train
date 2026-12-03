@@ -1,6 +1,7 @@
 import sky from '../../content/sky.json';
 import weather from '../../content/weather.json';
 import map from '../../content/map.json';
+import sightings from '../../content/sightings.json';
 
 export type Ramp = [string, string, string, string];
 export interface SkyKey {
@@ -28,6 +29,11 @@ export interface StationSpec extends PlaceSpec {
   /** Chalked on the lever's plate until you have been there. */
   hint: string; note: string; card: string; ink: string; stamp: string[];
 }
+export interface SightingSpec {
+  id: string; name: string; kind: 'sprite' | 'ghost' | 'meteor' | 'aurora' | 'fireflies'; rarity: 'common' | 'uncommon' | 'rare';
+  lines: string[]; weather: WeatherKind[]; hours: [number, number][];
+  hint: string; note: string; base?: number; ramp?: Ramp; sprite?: string[][]; sketch: string[];
+}
 export interface MapNode extends Partial<PlaceSpec> { id: string; kind: 'station' | 'fork'; x: number; y: number; label: 'w' | 'e' }
 export interface TrackSpec { id: string; line: string; a: string; b: string; minutes: number; path: [number, number][] }
 export interface MapSpec {
@@ -47,5 +53,6 @@ export const content = {
   weather: weather as unknown as { blockMinutes: number; blendMinutes: number; kinds: Record<WeatherKind, WeatherMix> },
   lines: new Map(Object.values(lineFiles).map((l) => [l.id, l])),
   map: map as unknown as MapSpec,
+  sightings: sightings.sightings as unknown as SightingSpec[],
   stations: new Map(Object.values(stationFiles).map((f) => [f.line, f.stations])),
 };

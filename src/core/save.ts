@@ -1,5 +1,6 @@
 /** One versioned blob in localStorage. Unknown keys are kept, so nothing is ever lost between versions. */
 export interface StubRecord { first: number; last: number; count: number }
+export interface JournalRecord { first: number; last: number; count: number; where: string; weather: string }
 export interface SaveData {
   v: 1; volume: number; lamp: boolean;
   /** Where the train is: the track, the end it came from, and metres along it. */
@@ -7,11 +8,12 @@ export interface SaveData {
   /** How much of each track has been ridden, as a fraction inward from each end. */
   explored: Record<string, { a: number; b: number }>;
   stubs: Record<string, StubRecord>;
+  journal: Record<string, JournalRecord>;
   /** A stub lying on the ledge, still waiting for its stamp. */
   unstamped: string | null;
 }
 const KEY = 'night-train';
-const defaults: SaveData = { v: 1, volume: 0.6, lamp: true, ride: null, explored: {}, stubs: {}, unstamped: null };
+const defaults: SaveData = { v: 1, volume: 0.6, lamp: true, ride: null, explored: {}, stubs: {}, journal: {}, unstamped: null };
 
 const read = (): SaveData => {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { ...defaults }; }

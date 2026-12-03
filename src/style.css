@@ -70,3 +70,22 @@ input.spot::-moz-range-thumb { width: 1px; height: 1px; opacity: 0; border: 0; }
 .chart .names .w { transform: translateX(-100%); }
 .chart .names .station { font: calc(var(--m) * 9.5) / 1 'Fell', serif; } .chart .names .fork { font: calc(var(--m) * 5.4) / 1 'Hand', cursive; }
 .chart .names .region { translate: -50% -50%; rotate: -6deg; font: calc(var(--m) * 7.6) / 1 'Hand', cursive; color: #2f5a3a; }
+.pane { position: absolute; border-radius: calc(var(--px) * 12); cursor: default; } .pane.found { cursor: pointer; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.journal { position: fixed; inset: 0; margin: auto; padding: 0; border: 0; background: none; overflow: visible; width: calc(var(--px) * 300); height: calc(var(--px) * 196); outline: none; filter: drop-shadow(0 calc(var(--px) * 6) calc(var(--px) * 5) #000a); }
+.journal::backdrop { background: #07040a8c; } .journal[open] { animation: lift .42s cubic-bezier(.2,.9,.3,1); }
+#app .journal > canvas, #app .loose canvas, #app .journal .pic canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.leaf { position: absolute; top: calc(var(--px) * 12); width: calc(var(--px) * 124); height: calc(var(--px) * 172); text-align: center; font-family: 'Hand', cursive; color: #3a3640; }
+.leaf.left { left: calc(var(--px) * 12); } .leaf.right { right: calc(var(--px) * 12); }
+.pic { position: relative; width: calc(var(--px) * 112); height: calc(var(--px) * 76); margin: 0 auto; }
+.leaf h3 { margin: calc(var(--px) * 6) 0 calc(var(--px) * 4); font: 400 calc(var(--px) * 9) / 1.3 'Hand', cursive; } .leaf h3.blank { opacity: .4; }
+.leaf .seen { font-size: calc(var(--px) * 5.2); line-height: 1.55; color: #6a6268; } .leaf .remark { margin: calc(var(--px) * 4) 0; font-size: calc(var(--px) * 6.6); line-height: 1.45; color: #29405e; }
+.leaf .hint { margin: calc(var(--px) * 4) auto 0; width: 88%; font-size: calc(var(--px) * 6.2); line-height: 1.6; color: #7a6e66; }
+.leaf .rarity { position: absolute; left: 0; right: 0; bottom: 0; font: italic calc(var(--px) * 6) / 1 'Fell', serif; color: #a08c72; }
+.corner { position: absolute; bottom: calc(var(--px) * 5); width: calc(var(--px) * 24); height: calc(var(--px) * 24); border: 0; padding: 0; cursor: pointer; transition: scale .15s; }
+.corner.next { right: calc(var(--px) * 5); background: linear-gradient(135deg, #0000 50%, #b89f76 50% 54%, #e9dcb8 54%); transform-origin: 100% 100%; } .corner.prev { left: calc(var(--px) * 5); background: linear-gradient(225deg, #0000 50%, #b89f76 50% 54%, #e9dcb8 54%); transform-origin: 0 100%; }
+.corner:hover, .corner:focus-visible { scale: 1.3; outline: none; } .corner[hidden] { display: none; }
+.turner { position: absolute; left: 50%; top: calc(var(--px) * 5); width: calc(var(--px) * 145); height: calc(var(--px) * 186); opacity: 0; pointer-events: none; transform-origin: 0 50%; background: linear-gradient(90deg, #b9a57c, #ecdfbb 14%, #f4ead0 70%, #d9c79c); }
+.loose { position: absolute; pointer-events: none; filter: brightness(var(--lit)) drop-shadow(0 calc(var(--px) * 3) calc(var(--px) * 2) #0009); }
+#app .loose .pic { position: absolute; left: calc(var(--px) * 7); top: calc(var(--px) * 6); margin: 0; }
+.loose span { position: absolute; left: 0; right: 0; bottom: calc(var(--px) * 5); text-align: center; font: calc(var(--px) * 8) / 1.2 'Hand', cursive; color: #33303a; }
