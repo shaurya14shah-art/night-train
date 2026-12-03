@@ -1,5 +1,7 @@
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** Panels are drawn at a whole number of screen pixels per art pixel, or pixel type blurs. */
+export const snap = (v: number) => Math.max(1, Math.floor(v * devicePixelRatio)) / devicePixelRatio;
 export const smooth = (t: number) => { t = clamp(t); return t * t * (3 - 2 * t); };
 export const mod = (a: number, n: number) => ((a % n) + n) % n;
 

@@ -1,7 +1,7 @@
 import { INK, Paint, wood } from '../art/canvas';
 import type { StationSpec } from '../core/content';
 import { save, type StubRecord } from '../core/save';
-import { clamp, hash, hex } from '../core/util';
+import { clamp, hash, hex, snap } from '../core/util';
 import type { Layout } from './cabin';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -34,8 +34,8 @@ const when = (ms: number) => new Date(ms).toLocaleString(undefined, { day: 'nume
 
 function card(s: StationSpec, r: StubRecord, lineName: string, stamped: boolean) {
   const c = el('div', 'stub'), ring = el('div', 'ring'), ink = el('div', 'ink');
-  ink.append(emblem(s)); ink.style.rotate = `${(hash(seedOf(s.id)) - 0.5) * 22}deg`;
-  c.append(cardCanvas(s), el('b', 'name', s.name), el('span', 'line', `${lineName} Line`), el('span', 'date', when(r.first)), ring, ink);
+  ink.append(emblem(s));
+  c.append(cardCanvas(s), el('b', 'name', s.name), el('span', 'line', lineName), el('span', 'date', when(r.first)), ring, ink);
   c.style.setProperty('--ink', s.ink); c.classList.toggle('stamped', stamped);
   return c;
 }
@@ -109,6 +109,7 @@ export class Stubs {
     const put = (n: HTMLElement, x: number, y: number, w: number, h: number) => Object.assign(n.style, { left: `${x * k}px`, top: `${y * k}px`, width: `${w * k}px`, height: `${h * k}px` });
     put(this.tool, L.stamp.x - 13, L.stamp.y - 42, 26, 42);
     put(this.bookBtn, L.album.x - 31, L.album.y - 16, 62, 18);
+    this.album.style.setProperty('--px', `${snap(Math.min(k * 1.5, (innerWidth - 12) / BOOK.w, (innerHeight - 24) / BOOK.h))}px`);
     if (this.live) this.putLive();
   }
   private putLive() { Object.assign(this.live!.style, { left: `${(this.L.stub.x - CARD.w / 2) * this.k}px`, top: `${(this.L.stub.y - CARD.h) * this.k}px` }); }
@@ -127,7 +128,7 @@ export class Stubs {
     const c = (this.live = card(s, { ...r, first: r.last }, this.lineName, false));
     c.classList.add('live'); c.addEventListener('click', () => void this.press());
     this.host.insertBefore(c, this.tool); this.putLive();
-    c.animate([{ transform: `translateY(${70 * this.k}px)`, opacity: 0 }, { transform: 'translateY(0) rotate(-1.5deg)', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
+    c.animate([{ transform: `translateY(${70 * this.k}px)`, opacity: 0 }, { transform: 'translateY(0) rotate(0deg)', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
     this.snd.paper();
   }
   get waiting() { return !!this.live && !this.busy; }
@@ -153,7 +154,7 @@ export class Stubs {
     if (this.live !== c) return;
     this.snd.paper();
     const ax = (this.L.album.x - this.L.stub.x) * k, ay = (this.L.album.y - 10 - this.L.stub.y + CARD.h / 2) * k;
-    await c.animate([{ transform: 'rotate(-1.5deg)', opacity: 1 }, { transform: `translate(${ax * 0.6}px,${ay - 46 * k}px) rotate(5deg) scale(.8)`, opacity: 1, offset: 0.6 }, { transform: `translate(${ax}px,${ay}px) scale(.45,.1)`, opacity: 0 }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }).finished;
+    await c.animate([{ transform: 'rotate(0deg)', opacity: 1 }, { transform: `translate(${ax * 0.6}px,${ay - 46 * k}px) rotate(5deg) scale(.8)`, opacity: 1, offset: 0.6 }, { transform: `translate(${ax}px,${ay}px) scale(.45,.1)`, opacity: 0 }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }).finished;
     c.remove(); if (this.live === c) { this.live = null; this.spec = null; this.busy = false; }
     if (this.album.open) this.fill();
     void s;
@@ -166,7 +167,6 @@ export class Stubs {
       const r = save.data.stubs[s.id], slot = el('div', 'slot');
       if (r) {
         const c = card(s, r, this.lineName, !(save.data.unstamped === s.id && r.count === 1));
-        c.style.rotate = `${(hash(seedOf(s.id) + 5) - 0.5) * 4}deg`;
         slot.append(c, el('p', 'note', r.count > 1 ? `${s.note} (${r.count}\u00a0times)` : s.note));
       } else { slot.classList.add('empty'); slot.append(emblem(s)); slot.setAttribute('aria-label', 'Not yet found'); }
       return slot;

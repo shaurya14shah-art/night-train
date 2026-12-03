@@ -2,7 +2,7 @@ import { INK, Paint } from '../art/canvas';
 import { content, type QuestSpec, type SightingSpec } from '../core/content';
 import { begun, finished, stages } from '../core/quests';
 import { save } from '../core/save';
-import { clamp, hash } from '../core/util';
+import { clamp, hash, snap } from '../core/util';
 import type { Layout } from './cabin';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -75,6 +75,7 @@ export class Journal {
   }
   place(L: Layout, k: number) {
     this.L = L; this.k = k;
+    this.dlg.style.setProperty('--px', `${snap(Math.min(k * 1.5, (innerWidth - 12) / BOOK.w, (innerHeight - 24) / BOOK.h))}px`);
     Object.assign(this.btn.style, { left: `${(L.journal.x - 28) * k}px`, top: `${(L.journal.y - 14) * k}px`, width: `${56 * k}px`, height: `${14 * k}px` });
   }
   private open() { this.fill(); this.dlg.showModal(); this.snd.page(); }
@@ -115,12 +116,12 @@ export class Journal {
     const pic = el('div', 'pic'); pic.append(sketch(s, true)); c.append(paper.canvas(), pic, el('span', '', s.name));
     Object.assign(c.style, { left: `${x * k}px`, top: `${y * k}px`, width: `${w * k}px`, height: `${h * k}px` });
     this.host.append(c); this.snd.pencil();
-    c.animate([{ transform: 'scale(.7) rotate(-6deg)', opacity: 0 }, { transform: 'scale(1) rotate(-2deg)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'forwards' });
+    c.animate([{ transform: 'scale(.7) rotate(-6deg)', opacity: 0 }, { transform: 'scale(1) rotate(0deg)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'forwards' });
     pic.animate([{ clipPath: 'polygon(0 0,0 0,-30% 100%,0 100%)' }, { clipPath: 'polygon(0 0,130% 0,100% 100%,0 100%)' }], { duration: 1150, easing: 'steps(14)', fill: 'forwards' });
     await new Promise((r) => setTimeout(r, 3100));
     this.snd.paper();
     const dx = (L.journal.x - x - w / 2) * k, dy = (L.journal.y - 8 - y - h / 2) * k;
-    await c.animate([{ transform: 'rotate(-2deg)', opacity: 1 }, { transform: `translate(${dx * 0.7}px,${dy * 0.55}px) rotate(7deg) scale(.7)`, opacity: 1, offset: 0.6 }, { transform: `translate(${dx}px,${dy}px) scale(.4,.06)`, opacity: 0 }], { duration: 850, easing: 'ease-in-out', fill: 'forwards' }).finished;
+    await c.animate([{ transform: 'rotate(0deg)', opacity: 1 }, { transform: `translate(${dx * 0.7}px,${dy * 0.55}px) rotate(7deg) scale(.7)`, opacity: 1, offset: 0.6 }, { transform: `translate(${dx}px,${dy}px) scale(.4,.06)`, opacity: 0 }], { duration: 850, easing: 'ease-in-out', fill: 'forwards' }).finished;
     c.remove(); if (this.dlg.open) this.fill();
   }
 }

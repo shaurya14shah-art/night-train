@@ -200,7 +200,7 @@ await p.goto('http://localhost:5420/?hour=22&weather=clear'); await p.waitForSel
 await p.getByRole('button', { name: 'Knock at the hatch' }).click(); await p.waitForTimeout(500);
 ok('Moth lets you in, with a few coins and four things to sell', (await p.locator('.moth-says').textContent()).includes('Order matters') && (await p.locator('.purse').textContent()) === '6 glims' && await p.evaluate(() => nt.save.data.stock.length) === 4);
 await p.getByRole('button', { name: /Small Hours/ }).click(); ok('a hand of six is dealt', await p.locator('.hand .wcard').count() === 6);
-ok('no default fonts in the den', await p.evaluate(() => [...document.querySelectorAll('.den .wcard b, .den .wcard i, .den .bplate span, .den p')].every((e) => /Fell|Hand/.test(getComputedStyle(e).fontFamily))));
+ok('only our own lettering in the den', await p.evaluate(() => [...document.querySelectorAll('.den .wcard b, .den .wcard i, .den .bplate span, .den p')].every((e) => /Read|Sign|Small|Hand/.test(getComputedStyle(e).fontFamily))));
 const deal = (ids) => p.evaluate((ids) => { const r = nt.save.data.run; r.hand = ids.map((id, i) => ({ uid: 900 + i, id })); nt.den.train = []; nt.den.draw(); }, ids);
 await deal(['brake', 'coach', 'coal', 'diner', 'coach', 'sleeper']);
 for (const n of ['Coal', 'Diner', 'Coach']) await p.locator('.hand .wcard').filter({ hasText: n }).first().click();

@@ -22,6 +22,9 @@ Look at any moment: `?hour=5.6` pins the clock, `?weather=clear|rain|snow|fog` p
 - `content/passengers.json`: who may board, their look, persona (for live chat) and written dialogue tree. `content/chat.json`: the Ollama address and model.
 - `src/core/passengers.ts`: boarding, getting off, and what people remember. `src/core/ollama.ts`: talks to Ollama straight from the page (no proxy, no key); if it isn't running or fails, the written lines carry on.
 - `content/quests.json`: errands that resolve by routing: who, which stations in order, what they say and what you write down. `tools/make_quests.py` redraws only the sketch. `src/core/quests.ts` moves them along at each station call; gifts are kept in the save for the cabin (step 7).
+- `content/market.json`: the baggage car. Wagon cards, charms, twists, stops, goods, prices and pay. Wagon effects are data, so new cards need no code; check the balance with `node tools/balance.mjs`.
+- `src/core/smallhours.ts`: the card rules, pure and drawing-free. You never stake anything; a run can end but not cost. `src/core/market.ts`: coins, the suitcase (repacked at every station), what is in use. `src/view/den.ts`: the hatch and the room.
+- `src/fonts/`: pixel lettering on the art's own grid. `tools/lamplight.txt` is a hand-drawn face you can edit as text; `tools/make_fonts.py` rebuilds all of them. In CSS use only native sizes: Read 10, Small 8, Sign 14, Hand 12, or whole multiples.
 - `src/core/world.ts`: that map as a graph: ways out, left and right, bends, what has been explored.
 - `src/core/ride.ts`: the journey: legs, braking, a 45s dwell then self-departure, saved every few seconds.
 - `src/art/`: pixel painters. Scenery is painted as an index map (shade, lit windows, where snow settles) and coloured at runtime, so one painting serves every hour and weather. New scenery kinds are added to `generators` in `scenery.ts`.
@@ -29,7 +32,7 @@ Look at any moment: `?hour=5.6` pins the clock, `?weather=clear|rain|snow|fog` p
 - `src/core/`: clock, weather (a pure function of wall-clock time), train, save.
 - `src/audio/`: Howler for beds and touches; wheel clacks are scheduled on its audio clock from the odometer.
 
-Everything is one art-pixel grid scaled by a whole number. Text is the only thing drawn finer.
+Everything, lettering included, sits on one art-pixel grid scaled by a whole number. Panels use `snap()` for the same reason, and nothing is rotated except the cord, the moving paper and the punch.
 
 ## Build order
 - [x] 1. Window view
@@ -38,5 +41,6 @@ Everything is one art-pixel grid scaled by a whole number. Text is the only thin
 - [x] 4. Sightings and field journal
 - [x] 5. Passengers, tickets, dialogue trees, live chat (Ollama, not the Claude API)
 - [x] 6. A multi-stop quest
+- [x] Extra: the baggage car (Small Hours card game, glims, Moth's black market) and pixel lettering throughout
 - [ ] 7. Cabin decor
 - [ ] 8. Second line unlocked by stubs

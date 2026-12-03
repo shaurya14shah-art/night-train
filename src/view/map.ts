@@ -3,7 +3,7 @@ import { bayer, noise2 } from '../art/raster';
 import { content, type TrackSpec } from '../core/content';
 import type { Ride } from '../core/ride';
 import { save } from '../core/save';
-import { clamp, hash, makeRng, smooth } from '../core/util';
+import { clamp, hash, makeRng, smooth, snap } from '../core/util';
 import { world } from '../core/world';
 import type { Layout } from './cabin';
 
@@ -85,7 +85,7 @@ export class MapSheet {
   place(L: Layout, k: number) {
     const put = (n: HTMLElement, x: number, y: number, w: number, h: number) => Object.assign(n.style, { left: `${x * k}px`, top: `${y * k}px`, width: `${w * k}px`, height: `${h * k}px` });
     put(this.btn, L.map.x, L.map.y, L.map.w, L.map.h); put(this.card, L.map.x, L.map.y + 5.5, L.map.w, 10);
-    this.dlg.style.setProperty('--m', `${Math.min(k * 1.25, (innerWidth - 24) / W, (innerHeight - 40) / H)}px`);
+    this.dlg.style.setProperty('--m', `${snap(Math.min(k * 1.5, (innerWidth - 24) / W, (innerHeight - 40) / H))}px`);
   }
   get isOpen() { return this.dlg.open; }
   private open() { this.draw(); this.follow(); this.dlg.showModal(); this.snd.open(); }

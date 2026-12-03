@@ -35,7 +35,7 @@ sound.setVolume(save.data.volume);
 
 const renderer = await autoDetectRenderer({ preference: 'webgl', background: '#140a09', antialias: false, resolution: devicePixelRatio, autoDensity: true, width: innerWidth, height: innerHeight });
 host.append(renderer.canvas as HTMLCanvasElement);
-await Promise.all([document.fonts.load('16px Fell'), document.fonts.load('16px Hand')]);
+await Promise.all([...['Engraver', 'Sign', 'Hand', 'Read', 'Small'].map((f) => document.fonts.load(`16px ${f}`))]);
 
 const start = Date.now();
 let wx = weatherAt(line, start);

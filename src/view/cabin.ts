@@ -170,7 +170,7 @@ export class Cabin {
     if (L.route) { const r = L.route; this.route = new Gauge(r.x + Math.floor(r.w / 2), r.y + Math.floor(r.h / 2), drawRoute(stations), r.w, r.h); }
 
     const rope = this.sprite(this.paintRope()); rope.anchor.set(0.5, 0); rope.y = -40;
-    this.tag = this.sprite(this.paintTag()); this.tag.position.set(-39, 86);
+    this.tag = this.sprite(this.paintTag()); this.tag.position.set(-55, 86);
     this.cordC.addChild(this.tag, rope); this.cordC.position.set(L.cord.x, 0);
     this.root.addChild(this.base, this.lit, this.shadeOn, this.halo.mesh, this.steam.mesh, this.teaSprite, this.clock.sprite, this.speed.sprite, this.glass.sprite, this.volume.sprite, this.cordC);
     if (this.route) this.root.addChild(this.route.sprite);
@@ -335,20 +335,20 @@ export class Cabin {
     return p;
   }
   private paintTag() {
-    const p = new Paint(78, 60);
-    p.line(39, 20, 39, 32, INK.rope, 0.8);
-    for (let y = 28; y < 58; y++) for (let x = 0; x < 78; x++) {
-      const cut = Math.min(x, 77 - x) + Math.min(y - 28, 57 - y); if (cut < 5) continue;
-      const e = Math.min(x, 77 - x, y - 28, 57 - y);
-      p.set(x, y, INK.paper, cut === 5 || e === 0 ? 0.35 : 0.74 + (hash(x * 13 + y * 771) - 0.5) * 0.14);
+    const p = new Paint(110, 60);
+    p.line(55, 20, 55, 32, INK.rope, 0.8);
+    for (let y = 28; y < 58; y++) for (let x = 0; x < 110; x++) {
+      const cut = Math.min(x, 109 - x) + Math.min(y - 28, 57 - y); if (cut < 5) continue;
+      const e = Math.min(x, 109 - x, y - 28, 57 - y);
+      p.set(x, y, INK.paper, cut === 5 || e === 0 ? 0.35 : 0.74 + (hash(x * 13 + y * 1091) - 0.5) * 0.14);
     }
-    for (let a = 0; a < 6.28; a += 0.3) p.set(39 + Math.cos(a) * 2.4, 33 + Math.sin(a) * 2.4, INK.red, 0.5, 0);
+    for (let a = 0; a < 6.28; a += 0.3) p.set(55 + Math.cos(a) * 2.4, 33 + Math.sin(a) * 2.4, INK.red, 0.5, 0);
     return p;
   }
 
   jolt(k: number) { this.teaHop = Math.max(this.teaHop, k); this.swayV += (Math.random() - 0.5) * 0.016 * k; }
   /** Where the paper tag's writing should sit, in art pixels. */
-  get tagBox() { return { x: this.L.cord.x - 39, y: 86 + 37 + Math.round(this.cordPull), w: 78, h: 20 }; }
+  get tagBox() { return { x: this.L.cord.x - 55, y: 86 + 37 + Math.round(this.cordPull), w: 110, h: 20 }; }
 
   update(dt: number, time: number, s: { cabin: RGB; minutes: number; kmh: number; weather: number; volume: number; lampOn: boolean; still: boolean; along: number; sweep: number }) {
     this.lamp += ((s.lampOn ? 1 : 0) - this.lamp) * (1 - Math.exp(-dt * 14));

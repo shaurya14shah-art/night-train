@@ -63,9 +63,9 @@ export class Controls {
     put(this.cord, L.cord.x - 16, 0, 32, 122);
     put(this.plate, L.plaque.x, L.plaque.y, L.plaque.w, L.plaque.h);
     this.bound.hidden = !L.route; if (L.route) put(this.bound, L.route.x, L.route.y + 17, L.route.w, 14);
-    this.bound.style.fontSize = `${8.5 * k}px`; if (!L.route) this.bound.style.display = 'none'; else this.bound.style.display = '';
-    this.plate.style.fontSize = `${12.5 * k}px`;
-    this.tag.style.fontSize = `${8 * k}px`;
+    this.bound.style.fontSize = `${10 * k}px`; if (!L.route) this.bound.style.display = 'none'; else this.bound.style.display = '';
+    this.plate.style.fontSize = `${14 * k}px`;
+    this.tag.style.fontSize = `${12 * k}px`;
     this.host.style.setProperty('--px', `${k}px`);
   }
   placeTag(b: { x: number; y: number; w: number; h: number }, k: number, show: boolean) {

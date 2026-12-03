@@ -14,8 +14,8 @@ export interface StationArt {
 /** Letters set in the station serif, then cut to whole pixels like enamel lettering. */
 const lettering = (text: string, size: number) => {
   const c = document.createElement('canvas'); let g = c.getContext('2d')!;
-  g.font = `${size}px Fell`; c.width = Math.ceil(g.measureText(text).width) + 4; c.height = Math.ceil(size * 1.3);
-  g = c.getContext('2d', { willReadFrequently: true })!; g.font = `${size}px Fell`; g.textBaseline = 'alphabetic'; g.fillText(text, 2, size);
+  g.font = `${size}px Engraver`; c.width = Math.ceil(g.measureText(text).width) + 4; c.height = Math.ceil(size * 1.3);
+  g = c.getContext('2d', { willReadFrequently: true })!; g.font = `${size}px Engraver`; g.textBaseline = 'alphabetic'; g.fillText(text, 2, size);
   const d = g.getImageData(0, 0, c.width, c.height).data;
   return { w: c.width, h: c.height, on: (x: number, y: number) => d[(y * c.width + x) * 4 + 3] / 255 };
 };

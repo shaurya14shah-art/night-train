@@ -5,7 +5,7 @@ import * as ollama from '../core/ollama';
 import { SEATS, fill, opening, passenger, person, punch, remember } from '../core/passengers';
 import { errand, hear } from '../core/quests';
 import { save, type Line, type Seat } from '../core/save';
-import { hash } from '../core/util';
+import { hash, snap } from '../core/util';
 import { bite } from '../art/goods';
 import { world } from '../core/world';
 import type { Layout } from './cabin';
@@ -34,7 +34,7 @@ const roomPaint = () => {
     if (door && y > 160 && y < 188 && x > 12 && x < 104) { const q = Math.min(x - 12, 103 - x, y - 160, 187 - y); if (q === 1) s -= 0.3; if (q === 2) s += 0.2; }
     p.set(x, y, INK.wood, s);
   }
-  p.rect(22, 128, 72, 22, INK.brass, (i, j) => { const e = Math.min(i, j, 71 - i, 21 - j); return e === 0 ? (j === 0 ? 0.95 : 0.3) : e === 2 ? 0.38 : 0.64 + (hash(i * 3 + j * 911) - 0.5) * 0.1; });
+  p.rect(14, 128, 88, 30, INK.brass, (i, j) => { const e = Math.min(i, j, 87 - i, 29 - j); return e === 0 ? (j === 0 ? 0.95 : 0.3) : e === 2 ? 0.38 : 0.64 + (hash(i * 3 + j * 911) - 0.5) * 0.1; });
   for (let j = 0; j < 22; j++) for (let i = 0; i < 3; i++) p.set(106 + i, 88 + j, INK.brass, 0.72 - i * 0.26 - (j > 19 ? 0.3 : 0));
   return p.canvas();
 };
@@ -96,7 +96,7 @@ export class Compartments {
   place(L: Layout, k: number) {
     Object.assign(this.board.style, { left: `${L.call.x * k}px`, top: `${L.call.y * k}px`, width: `${106 * k}px`, height: `${28 * k}px` });
     Object.assign(this.slip.style, { left: `${(L.call.x + 4) * k}px`, top: `${(L.call.y + 30) * k}px` });
-    this.dlg.style.setProperty('--r', `${Math.min(k, (innerWidth - 16) / ROOM.w)}px`);
+    this.dlg.style.setProperty('--r', `${snap(Math.min(k * 1.5, (innerWidth - 16) / ROOM.w, (innerHeight - 24) / ROOM.h))}px`);
   }
 
   /** Faces at the portholes; a small amber lamp for anyone whose ticket still wants punching. */
@@ -172,8 +172,8 @@ export class Compartments {
   }
 
   private utter(text: string) {
-    this.speech.classList.remove('thinking'); this.said.textContent = text; this.said.style.fontSize = '';
-    for (let s = 9.4; s > 6.8; s -= 0.4) { this.said.style.fontSize = `calc(var(--r) * ${s})`; if (!this.dlg.open || this.said.scrollHeight <= this.said.clientHeight + 1) break; }     // never more than three lines
+    this.speech.classList.remove('thinking'); this.said.textContent = text; this.said.classList.remove('tight');
+    if (this.dlg.open && this.said.scrollHeight > this.said.clientHeight + 1) this.said.classList.add('tight');           // never more than three lines
   }
   /** Lines you might say. With Ollama awake you can also just write your own. */
   private offer() {

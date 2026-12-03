@@ -5,7 +5,7 @@ import { content } from '../core/content';
 import { away, blueprints, buy, earn, inUse, itemOf, restock, use } from '../core/market';
 import { save } from '../core/save';
 import * as sh from '../core/smallhours';
-import { clamp, hash } from '../core/util';
+import { clamp, hash, snap } from '../core/util';
 import type { Layout } from './cabin';
 
 const M = content.market, ROOM = { w: 344, h: 216 }, SLOT = 48;
@@ -67,7 +67,7 @@ export class Den {
   }
   place(L: Layout, k: number) {
     Object.assign(this.hatch.style, { left: `${L.hatch.x * k}px`, top: `${L.hatch.y * k}px`, width: `${46 * k}px`, height: `${24 * k}px` });
-    this.dlg.style.setProperty('--r', `${Math.min(k * 1.4, (innerWidth - 14) / ROOM.w, (innerHeight - 22) / ROOM.h)}px`);
+    this.dlg.style.setProperty('--r', `${snap(Math.min(k * 1.5, (innerWidth - 14) / ROOM.w, (innerHeight - 22) / ROOM.h))}px`);
   }
   /** A coin or two turning over on its way to your pocket. Only the show: whoever calls this has already paid you. */
   toss(n: number, x: number, y: number) {
@@ -103,7 +103,7 @@ export class Den {
     if (run.offer) {
       S.append(el('p', 'prompt', 'Take one for your train.')); const row = el('div', 'offer');
       for (const id of run.offer) { const c = this.cardFor(id); c.addEventListener('click', () => { sh.choose(M, run, id); this.keep(run); this.snd.deal(); this.tell(pick(M.moth.hello.slice(2).concat(M.moth.good))); this.draw(); }); row.append(c); }
-      const none = this.plate('Take none', 52, () => { sh.choose(M, run, null); this.keep(run); this.snd.paper(); this.draw(); }); none.classList.add('none'); S.append(row, none); return;
+      const none = this.plate('Take none', 62, () => { sh.choose(M, run, null); this.keep(run); this.snd.paper(); this.draw(); }); none.classList.add('none'); S.append(row, none); return;
     }
     if (run.over) {
       S.append(el('p', 'prompt', run.over === 'win' ? 'All six stops.' : `Out of steam at stop ${run.stop + 1}.`), el('p', 'tally', `You made ${coins(run.earned)}.`));
