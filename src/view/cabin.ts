@@ -2,7 +2,7 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import { INK, Paint, wood, type Ink } from '../art/canvas';
 import { clamp, hash, lerp, type RGB } from '../core/util';
 import { bayer } from '../art/raster';
-import { Quad, f } from './quad';
+import { Quad, f, v3 } from './quad';
 
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Layout {
@@ -11,6 +11,8 @@ export interface Layout {
   stub: { x: number; y: number }; stamp: { x: number; y: number }; album: { x: number; y: number };
   /** The compartment call board, up beside the name plate. */
   call: { x: number; y: number };
+  /** The sliding hatch through to the baggage car. */
+  hatch: { x: number; y: number };
   /** The field journal, lying on the album. */
   journal: { x: number; y: number };
   /** The map drawer, let into the instrument board. */
@@ -30,6 +32,7 @@ export function layoutFor(W: number, H: number): Layout {
     lamp: { x: win.x + (tight ? 64 : 92), y: ledge + 5 }, tea: { x: win.x + (tight ? 112 : 152), y: ledge + 7 },
     cord: { x: win.x + win.w - (tight ? 62 : 92), y: 0 },
     stub: { x: Math.round(W / 2), y: ledge + 12 }, stamp: { x: Math.round(W / 2) + 70, y: ledge + 10 }, album: { x: Math.round(W / 2) + (tight ? 118 : 128), y: ledge + 10 },
+    hatch: { x: tight ? W - 58 : Math.round((W / 2 + 62 + win.x + win.w - 92) / 2) - 23, y: 5 },
     call: { x: tight ? 3 : side, y: 3 },
     journal: { x: Math.round(W / 2) + (tight ? 116 : 126), y: ledge - 4 },
     map: (() => { const a = cx + gap + 29, b = W - (tight ? 34 : 66) - 32, w = Math.min(104, b - a - 6); return { x: Math.round((a + b - w) / 2), y: cy - 15, w, h: 31 }; })(),
@@ -141,7 +144,10 @@ export class Cabin {
   private cordPull = 0; private cordVel = 0; private sway = 0; private swayV = 0; private teaHop = 0; private needle = 0;
   lamp = 1; litAtLedge = 1; pulling = 0; volumeDown = false; tagOn = true;
 
-  constructor(readonly L: Layout, stations: number) {
+  /** What the lamp gives off, relative to plain amber. */
+  private glowRGB: RGB; private velvet: Ink; private shadeInk: Ink;
+  constructor(readonly L: Layout, stations: number, style: { velvet?: Ink; shade?: Ink; light?: RGB } = {}) {
+    this.glowRGB = style.light ?? [1.25, 0.86, 0.5]; this.velvet = style.velvet ?? INK.velvet; this.shadeInk = style.shade ?? INK.shade;
     const still = new Paint(L.W, L.H);
     this.paintWalls(still); this.paintCurtains(still); this.paintLamp(still);
     this.base = this.sprite(still);
@@ -154,8 +160,8 @@ export class Cabin {
       a=floor(a*5.+bayer(p))/5.*uAmt; finalColor=vec4(vec3(.8,.82,.88)*a,a); }`, { uTime: f(), uAmt: f(0.3) });
     this.steam.mesh.position.set(L.tea.x - 13, L.tea.y - 68);
 
-    this.halo = new Quad(280, 240, `uniform float uAmt; void main(){ vec2 p=floor(vUV*uSize); vec2 d=(p-uSize*.5)/vec2(1.1,.95); float r=length(d);
-      float a=exp(-r/30.)*.30*smoothstep(118.,40.,r); a=floor(a*26.+bayer(p))/26.*uAmt; finalColor=vec4(vec3(1.,.62,.28)*a,0.); }`, { uAmt: f(1) });
+    this.halo = new Quad(280, 240, `uniform float uAmt; uniform vec3 uTone; void main(){ vec2 p=floor(vUV*uSize); vec2 d=(p-uSize*.5)/vec2(1.1,.95); float r=length(d);
+      float a=exp(-r/30.)*.30*smoothstep(118.,40.,r); a=floor(a*26.+bayer(p))/26.*uAmt; finalColor=vec4(uTone*a,0.); }`, { uAmt: f(1), uTone: v3(this.glowRGB.map((v, i) => v * [0.8, 0.72, 0.56][i])) });
     this.halo.mesh.position.set(L.lamp.x - 140, L.lamp.y - 168);
 
     this.clock = new Gauge(L.clock.x, L.clock.y, drawClock); this.speed = new Gauge(L.speed.x, L.speed.y, drawSpeed);
@@ -246,7 +252,7 @@ export class Cabin {
         s -= 0.16 * Math.exp(-(((t - tie) / 0.05) ** 2));
         if (w - i < 3) { p.set(x, y, INK.brass, 0.34 + (y % 4 < 2 ? 0.22 : 0)); continue; }      // braid
         if (t < 0.02) s -= 0.2;
-        p.set(x, y, INK.velvet, s + (hash(x * 31 + y * 977) - 0.5) * 0.07);
+        p.set(x, y, this.velvet, s + (hash(x * 31 + y * 977) - 0.5) * 0.07);
       }
     }
     for (const side of [0, 1]) for (let i = 0; i < 23 * narrow; i++) for (let j = 0; j < 4; j++)      // corded ties
@@ -264,7 +270,7 @@ export class Cabin {
     for (let i = -26; i < 34; i++) for (let j = -1; j < 4; j++) if ((i * i) / 800 + (j - 1) ** 2 / 7 < 1) p.rgb(x + i, y + j, [12, 5, 6], 0.55);
     const prof = (k: number) => (k < 3 ? 13 : k < 5 ? 11 - k : k < 9 ? 8 - k * 0.6 : k < 12 ? 4 : k < 14 ? 5 : k < 26 ? 2 : k < 28 ? 4 : 2);
     for (let k = 0; k < 40; k++) { const r = prof(k); for (let i = -r; i <= r; i++) { const n = i / (r + 0.5); p.set(x + i, y - k, INK.brass, 0.62 - n * 0.5 + (Math.abs(n + 0.35) < 0.18 ? 0.3 : 0)); } }
-    this.shadeShape((i, j, n, t) => p.set(x - 32 + i, y - 66 + j, INK.shade, 0.3 - n * 0.16 + (Math.sin(n * 26) > 0 ? 0.08 : 0) - (t < 0.05 || t > 0.95 ? 0.16 : 0)));
+    this.shadeShape((i, j, n, t) => p.set(x - 32 + i, y - 66 + j, this.shadeInk, 0.3 - n * 0.16 + (Math.sin(n * 26) > 0 ? 0.08 : 0) - (t < 0.05 || t > 0.95 ? 0.16 : 0)));
   }
   private shadeShape(put: (i: number, j: number, n: number, t: number) => void) {
     for (let j = 4; j < 34; j++) { const t = (j - 4) / 29, r = lerp(11, 25, Math.pow(t, 1.25)); for (let i = Math.ceil(-r); i <= r; i++) put(32 + i, j + Math.round((1 - (i / r) ** 2) * 2), i / r, t); }
@@ -273,7 +279,7 @@ export class Cabin {
     const p = new Paint(64, 66);
     this.shadeShape((i, j, n, t) => {
       const hot = Math.exp(-((n * n) / 0.35 + (t - 0.55) ** 2 / 0.16));
-      p.set(i, j, INK.shade, 0.5 + hot * 0.62 + (Math.sin(n * 26) > 0 ? 0.05 : -0.04) - (t < 0.05 || t > 0.95 ? 0.3 : 0));
+      p.set(i, j, this.shadeInk, 0.5 + hot * 0.62 + (Math.sin(n * 26) > 0 ? 0.05 : -0.04) - (t < 0.05 || t > 0.95 ? 0.3 : 0));
     });
     for (let i = 0; i < 64; i += 1) if (Math.abs(i - 32) < 24) for (let k = 0; k < 3 - (i & 1) * 2; k++) p.set(i, 36 + k + Math.round((1 - ((i - 32) / 25) ** 2) * 2), INK.brass, 0.7);
     return p;
@@ -288,7 +294,7 @@ export class Cabin {
       if (y >= ledge && y < ledge + 13) k *= 1.5;
       if (y >= board) k *= clamp(0.25 + (y - board) / 26, 0, 1);
       k = Math.floor(k * 12 + bayer(x, y)) / 12;
-      out.rgb(x, y, [src.data[i] * 1.25 * k, src.data[i + 1] * 0.86 * k, src.data[i + 2] * 0.5 * k]);
+      out.rgb(x, y, [src.data[i] * this.glowRGB[0] * k, src.data[i + 1] * this.glowRGB[1] * k, src.data[i + 2] * this.glowRGB[2] * k]);
     }
     return out;
   }
@@ -349,7 +355,7 @@ export class Cabin {
     const glow = this.lamp * (0.97 + 0.03 * Math.sin(time * 2.1) * Math.sin(time * 5.3)), w = s.sweep * 0.3, c: RGB = [s.cabin[0] + w, s.cabin[1] + w * 0.68, s.cabin[2] + w * 0.36];
     const tint = (k: number) => {
       const m = (v: number, w: number) => Math.round(clamp(v + w * k * glow) * 255);
-      return (m(c[0], 1.1) << 16) | (m(c[1], 0.78) << 8) | m(c[2], 0.46);
+      return (m(c[0], this.glowRGB[0] * 0.88) << 16) | (m(c[1], this.glowRGB[1] * 0.9) << 8) | m(c[2], this.glowRGB[2] * 0.92);
     };
     this.base.tint = tint(0); this.lit.alpha = glow; this.shadeOn.alpha = this.lamp;
     this.teaSprite.tint = tint(0.9);

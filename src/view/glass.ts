@@ -5,7 +5,7 @@ import { Quad, f, v3 } from './quad';
 interface Bead { x: number; y: number; r: number; s: Sprite; run: number; trail: number; stick: number; seed: number }
 
 const GLASS = `
-uniform sampler2D uScene,uDrops; uniform float uFrost,uMist,uLamp,uTime; uniform vec3 uAmb,uHaze; uniform vec2 uLampAt;
+uniform sampler2D uScene,uDrops; uniform float uFrost,uMist,uLamp,uTime; uniform vec3 uAmb,uHaze,uTone; uniform vec2 uLampAt;
 vec3 scene(vec2 p){ return texelFetch(uScene,ivec2(clamp(p,vec2(0),uSize-1.)),0).rgb; }
 void main(){
   vec2 p=floor(vUV*uSize); vec3 c=scene(p);
@@ -16,7 +16,7 @@ void main(){
   c=mix(c,mix(soft,uHaze*1.1,.35),floor(m*8.+bayer(p))/8.);
   // the lamp's reflection, hanging outside in the dark
   vec2 d=(p-uLampAt)/vec2(1.,.8); float rr=length(d);
-  float refl=exp(-rr/16.)*.5+exp(-rr/70.)*.13; c+=floor(refl*14.+bayer(p))/14.*vec3(1.,.62,.26)*uLamp*.55;
+  float refl=exp(-rr/16.)*.5+exp(-rr/70.)*.13; c+=floor(refl*14.+bayer(p))/14.*uTone*uLamp*.55;
   // water
   vec4 k=texelFetch(uDrops,ivec2(p),0);
   if(k.a>.42){ vec2 n=k.rg/k.a*2.-1.; float edge=length(n);
@@ -24,7 +24,7 @@ void main(){
     w=w*(1.12-.5*smoothstep(.45,1.,edge)*step(0.,-n.y+.25))+uAmb*.05;
     w+=smoothstep(.1,.9,n.y)*.16*uAmb;
     if(n.x<-.22&&n.y<-.3&&edge<.86) w=mix(w,vec3(.86,.93,1.)*(.35+uAmb),.62);
-    if(uLamp>.0&&n.x*sign(uLampAt.x-p.x)>.3&&n.y>.35) w+=vec3(1.,.6,.25)*uLamp*.28*exp(-rr/190.);
+    if(uLamp>.0&&n.x*sign(uLampAt.x-p.x)>.3&&n.y>.35) w+=uTone*uLamp*.28*exp(-rr/190.);
     c=w; }
   // frost ferns creeping from the corners
   if(uFrost>.01){ vec2 q=min(p,uSize-p); float reach=exp(-q.x/60.)*exp(-q.y/60.)*1.25+exp(-(uSize.y-p.y)/20.)*.42+exp(-p.y/14.)*.16;
@@ -59,10 +59,11 @@ export class Glass {
   constructor(readonly w: number, readonly h: number, scene: TextureSource) {
     this.rt = RenderTexture.create({ width: w, height: h, resolution: 1, scaleMode: 'nearest' });
     this.quad = new Quad(w, h, GLASS, {
-      uFrost: f(), uMist: f(), uLamp: f(), uTime: f(), uAmb: v3(), uHaze: v3(), uLampAt: { value: new Float32Array([80, h - 60]), type: 'vec2<f32>' },
+      uFrost: f(), uMist: f(), uLamp: f(), uTime: f(), uAmb: v3(), uHaze: v3(), uTone: v3([1, 0.62, 0.26]), uLampAt: { value: new Float32Array([80, h - 60]), type: 'vec2<f32>' },
     }, { uScene: scene, uDrops: this.rt.source });
   }
   set lampAt(p: [number, number]) { this.quad.u.uLampAt = new Float32Array(p); }
+  set tone(c: RGB) { this.quad.u.uTone = new Float32Array([c[0] * 0.8, c[1] * 0.72, c[2] * 0.52]); }
   get count() { return this.beads.length; }
 
   private add(x: number, y: number, r: number) {

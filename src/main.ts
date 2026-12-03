@@ -5,7 +5,7 @@ import { localHour, moonPhase, moonTrack, skyAt } from './core/clock';
 import { Ride, recordStub } from './core/ride';
 import { tidy } from './core/ollama';
 import { callAt } from './core/passengers';
-import { questsAt, settle, type QuestNews } from './core/quests';
+import { finished, questsAt, settle, type QuestNews } from './core/quests';
 import { save, type Seat } from './core/save';
 import { Spotter, recordSighting, whereabouts } from './core/spotter';
 import { RAIL, AXLES, Train } from './core/train';
@@ -15,7 +15,10 @@ import { world, type Side } from './core/world';
 import { Sound } from './audio/audio';
 import { Cabin, DIALS, layoutFor } from './view/cabin';
 import { Compartments } from './view/compartment';
+import { inkOf } from './art/goods';
+import { earn, restock, worn } from './core/market';
 import { Controls } from './view/controls';
+import { Den } from './view/den';
 import { Glass } from './view/glass';
 import { Landscape } from './view/landscape';
 import { Journal } from './view/journal';
@@ -41,7 +44,7 @@ let settled = wx.snow, wet = wx.rain, volume = save.data.volume;
 // ---------- the journey ----------
 const ride = new Ride(line, train, {
   arrive: (s) => {
-    recordStub(s.id);
+    fares += earn(content.market.earn[save.data.stubs[s.id] ? 'again' : 'stub']); recordStub(s.id); restock();
     const { off, on } = callAt(s.id); alighted.push(...off); news.push(...questsAt(s.id)); if (on.length || off.length || news.some((n) => n.kind === 'met')) doors = true;
     arrived = s;
   },
@@ -49,7 +52,7 @@ const ride = new Ride(line, train, {
   picked: (side) => { thrown = side; },
   points: () => { crossed = true; },
 });
-const stops = content.stations.get(line.id)!, alighted: Seat[] = [], news: QuestNews[] = []; let doors = false;
+const stops = content.stations.get(line.id)!, alighted: Seat[] = [], news: QuestNews[] = []; let doors = false, fares = 0;
 if (ride.atPlatform && ride.here && !Object.keys(save.data.people).length && !save.data.aboard.length) callAt(ride.here.id);      // somebody is waiting on your very first night
 if (ride.atPlatform && ride.here && new URLSearchParams(location.search).has('quest')) questsAt(ride.here.id);
 train.odo = content.map.tracks.indexOf(ride.track) * 7919 + ride.metres;               // each place along the line keeps its own view
@@ -61,7 +64,8 @@ function ceremony() {
   if (left) { if (stubs.waiting) void stubs.press(); if (!left.byHand) { sound.cue('horn', 0.28); } sound.cue('hiss', 0.35); called = braked = false; left = null; }
   if (arrived) { sound.cue('hiss', 0.5); sound.cue('bell', 0.4); stubs.offer(arrived); arrived = null; ride.store(); }
   if (doors) { doors = false; sound.cue('door', 0.5); rooms.farewell(alighted.splice(0).slice(-1)); }
-  for (const n of news.splice(0)) { if (n.kind === 'found') sound.cue('pencil', 0.35); rooms.call(n.quest.passenger, n.slip); }
+  if (fares) { den.toss(fares, cabin.L.stub.x * k, (cabin.L.stub.y - 64) * k); fares = 0; }
+  for (const n of news.splice(0)) { if (n.kind === 'found' && finished(n.quest)) fares += earn(content.market.earn.quest); if (n.kind === 'found') sound.cue('pencil', 0.35); rooms.call(n.quest.passenger, n.slip); }
   rooms.refresh();
   if (thrown) { sound.cue('lever', 0.9, 0.97 + Math.random() * 0.06); cabin.jolt(1); thrown = null; }
   if (crossed) { sound.cue('points', 0.6); cabin.jolt(1); called = braked = false; crossed = false; }
@@ -88,11 +92,12 @@ function build() {
   land = new Landscape(L.win.w, L.win.h, line);
   glass = new Glass(L.win.w, L.win.h, land.rt.source);
   glass.lampAt = [L.lamp.x - L.win.x + 34, L.lamp.y - L.win.y - 62];
-  cabin = new Cabin(L, 2); cabin.tagOn = !ride.running;
+  const velvet = worn('curtains'), glow = worn('lamp');
+  cabin = new Cabin(L, 2, { velvet: velvet && inkOf(velvet.ramp!), shade: glow && inkOf(glow.shade!), light: glow?.light }); glass.tone = glow?.light ?? [1.25, 0.86, 0.5]; cabin.tagOn = !ride.running;
   glass.quad.mesh.position.set(L.win.x, L.win.y);
   stage = new Container(); stage.scale.set(k);
   stage.addChild(glass.quad.mesh, cabin.root);
-  controls.place(L, k); stubs.place(L, k); lever.place(L, k); map.place(L, k); journal.place(L, k); rooms.place(L, k);
+  controls.place(L, k); stubs.place(L, k); lever.place(L, k); map.place(L, k); journal.place(L, k); rooms.place(L, k); den.place(L, k);
   Object.assign(pane.style, { left: `${L.win.x * k}px`, top: `${L.win.y * k}px`, width: `${L.win.w * k}px`, height: `${L.win.h * k}px` });
   glass.settle(wx.rain, wx.snow, wx.fog, train.speed);
 }
@@ -119,7 +124,13 @@ const map = new MapSheet(host, ride, { open: () => { void sound.wake(); sound.pl
 const journal = new Journal(host, { page: () => { void sound.wake(); sound.play('page', 0.6, 1.1); }, pencil: () => sound.play('pencil', 0.6), paper: () => sound.play('paper', 0.5) });
 
 const rooms = new Compartments(host, { punch: () => { void sound.wake(); sound.play('punch', 0.85, 0.97 + Math.random() * 0.06); }, door: () => { void sound.wake(); sound.play('door', 0.5); }, paper: () => sound.play('paper', 0.35, 1.2) },
+  (x, y) => den.toss(earn(content.market.earn.ticket), x, y),
   () => ({ hour: localHour(), sky: wx.kind, where: ride.running ? whereabouts(ride) : ride.atPlatform ? `standing at ${world.place(ride.from).name}` : 'paused on the line' }));
+
+const den = new Den(host, {
+  knock: () => { void sound.wake(); sound.play('knock', 0.6); }, coin: () => sound.cue('coin', 0.45, 0.96 + Math.random() * 0.1), deal: () => sound.play('deal', 0.5), clack: (n) => sound.play('ratchet', 0.6, n),
+  horn: () => sound.play('horn', 0.12, 1.25), bell: () => sound.play('bell', 0.35, 1.1), stamp: () => sound.play('stamp', 0.5, 1.15), paper: () => sound.play('paper', 0.4),
+}, () => build());
 
 // ---------- looking out ----------
 const spotter = new Spotter(ride), pane = document.createElement('button');
@@ -127,7 +138,8 @@ pane.type = 'button'; pane.className = 'spot pane'; pane.setAttribute('aria-labe
 function look(x: number, y: number, anywhere = false) {
   const p = land.passing;
   if (p && !p.caught && p.bounds && (anywhere || p.hit(x, y))) {
-    p.caught = true; recordSighting(p.spec.id, whereabouts(ride), wx.kind);
+    p.caught = true; const first = recordSighting(p.spec.id, whereabouts(ride), wx.kind), at = pane.getBoundingClientRect();
+    den.toss(earn(first ? content.market.earn.sighting[p.spec.rarity] : content.market.earn.again), at.x + x * k, at.y + y * k - 30);
     void journal.snap(p.spec, { x: x + cabin.L.win.x, y: y + cabin.L.win.y });
   } else { sound.play('glass', 0.35, 0.95 + Math.random() * 0.1); glass.jolt(14); }       // a knuckle on the pane
 }
@@ -179,4 +191,4 @@ function frame(now: number) {
 let drawn = 0;
 requestAnimationFrame((n) => { last = n; frame(n); host.classList.add('ready'); });
 
-if (import.meta.env.DEV) Object.assign(window, { nt: { questsAt, settle, callAt, rooms, tidy, world, ride, spotter, content, get land() { return land; }, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });
+if (import.meta.env.DEV) Object.assign(window, { nt: { den, restock, questsAt, settle, callAt, rooms, tidy, world, ride, spotter, content, get land() { return land; }, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });

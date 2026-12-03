@@ -25,11 +25,13 @@ export class Spotter {
   /** Returns a sighting on the frame it should appear. */
   tick(dt: number, hour: number, kind: WeatherKind, busy: boolean): SightingSpec | null {
     if (busy || !this.calm) return null;
+    if (save.data.tip && this.wait > 12) this.wait = 12;                                // Moth said to look up
     if ((this.wait -= dt) > 0) return null;
     if (pinned) { this.wait = 3; return content.sightings.find((s) => s.id === pinned) ?? null; }
     const pool = this.eligible(hour, kind).map((s) => ({ s, w: ODDS[s.rarity] * (save.data.journal[s.id] ? 1 : 2.2) * (s.id === this.last ? 0.35 : 1) }));
     if (!pool.length) { this.wait = 30; return null; }
     this.wait = 75 + Math.random() * 150;
+    if (save.data.tip) { save.patch({ tip: false }); const top = [...pool].sort((a, b) => ODDS[a.s.rarity] - ODDS[b.s.rarity] || Number(!!save.data.journal[a.s.id]) - Number(!!save.data.journal[b.s.id]))[0].s; this.last = top.id; return top; }
     let r = Math.random() * pool.reduce((a, p) => a + p.w, 0);
     const hit = pool.find((p) => (r -= p.w) <= 0) ?? pool[0];
     this.last = hit.s.id;

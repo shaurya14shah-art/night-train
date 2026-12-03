@@ -6,14 +6,15 @@ import { SEATS, fill, opening, passenger, person, punch, remember } from '../cor
 import { errand, hear } from '../core/quests';
 import { save, type Line, type Seat } from '../core/save';
 import { hash } from '../core/util';
+import { bite } from '../art/goods';
 import { world } from '../core/world';
 import type { Layout } from './cabin';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 const btn = (cls: string, label: string) => { const b = el('button', cls); b.type = 'button'; if (label) b.setAttribute('aria-label', label); return b; };
 const ROOM = { w: 322, h: 198 }, TICKET = { w: 154, h: 46 }, HOLE = { x: 133, y: 25 };
-/** This conductor's punch cuts a crescent moon. */
-const moon = (dx: number, dy: number) => Math.hypot(dx, dy) < 6.2 && Math.hypot(dx - 3.1, dy + 1.6) > 5;
+/** A crescent moon to begin with; Moth sells other dies. */
+const moon = (dx: number, dy: number) => bite(dx, dy, save.data.worn.punch);
 
 const boardPaint = () => {
   const p = new Paint(106, 28);
@@ -72,7 +73,7 @@ export class Compartments {
   private seat: Seat | null = null; private who: PassengerSpec | null = null; private live = false; private gone = false;
   private sessions = new Map<string, Session>(); private stop = new AbortController(); private slipTimer = 0; private drawn = '';
 
-  constructor(host: HTMLElement, private snd: RoomSounds, private now: () => { hour: number; sky: WeatherKind; where: string }) {
+  constructor(host: HTMLElement, private snd: RoomSounds, private tip: (x: number, y: number) => void, private now: () => { hour: number; sky: WeatherKind; where: string }) {
     this.board.append(boardPaint());
     for (let k = 0; k < SEATS; k++) { const b = btn('bell', ''); b.addEventListener('click', () => { const s = save.data.aboard[k]; if (s) void this.open(s); }); this.bells.push(b); this.board.append(b); }
     const d = this.dlg, close = btn('ribbon', 'Slide the door shut'), open = punchTool(false), shut = punchTool(true);
@@ -157,7 +158,7 @@ export class Compartments {
     const s = this.seat, p = this.who; if (!s || !p || s.punched || this.gone || this.ticket.disabled) return; this.ticket.disabled = true;
     const t = this.tool, R = (v: number) => `calc(var(--r) * ${v})`, away = `translate(${R(70)},${R(34)}) rotate(14deg)`;
     t.classList.add('on'); await t.animate([{ transform: away, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1)' }).finished;
-    t.classList.add('bite'); this.snd.punch(); punch(s.id);
+    t.classList.add('bite'); this.snd.punch(); punch(s.id); { const r = this.ticket.getBoundingClientRect(); this.tip(r.right - r.width * 0.2, r.top + r.height * 0.5); }
     if (this.seat?.id === s.id) {
       this.seat = { ...s, punched: true }; this.drawTicket(); this.refresh();
       const bit = new Paint(13, 13); for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) if (moon(x - 6, y - 6)) bit.set(x, y, INK.paper, 0.85, 0.2);

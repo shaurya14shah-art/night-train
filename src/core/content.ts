@@ -5,6 +5,8 @@ import sightings from '../../content/sightings.json';
 import passengers from '../../content/passengers.json';
 import chat from '../../content/chat.json';
 import quests from '../../content/quests.json';
+import market from '../../content/market.json';
+import type { GameData } from './smallhours';
 import type { Look } from '../art/portrait';
 
 export type Ramp = [string, string, string, string];
@@ -51,6 +53,14 @@ export interface QuestSpec {
   begin: QuestStage; steps: (QuestStage & { at: string; slip: string })[];
   astray: string[]; gone: string[]; gift: string; sketch: string[];
 }
+export interface GoodSpec {
+  id: string; kind: 'curtains' | 'lamp' | 'punch' | 'tip' | 'wagon'; name: string; text: string; price: number; again?: boolean;
+  ramp?: string[]; shade?: string[]; light?: [number, number, number]; wagon?: string;
+}
+export interface MarketSpec extends GameData {
+  goods: GoodSpec[]; earn: { ticket: number; stub: number; sighting: Record<string, number>; again: number; quest: number };
+  moth: { name: string; look: Look; rules: string } & Record<'hello' | 'good' | 'clear' | 'bust' | 'win' | 'buy' | 'poor', string[]>;
+}
 export interface MapNode extends Partial<PlaceSpec> { id: string; kind: 'station' | 'fork'; x: number; y: number; label: 'w' | 'e' }
 export interface TrackSpec { id: string; line: string; a: string; b: string; minutes: number; path: [number, number][] }
 export interface MapSpec {
@@ -71,6 +81,7 @@ export const content = {
   lines: new Map(Object.values(lineFiles).map((l) => [l.id, l])),
   map: map as unknown as MapSpec,
   passengers: passengers.passengers as unknown as PassengerSpec[],
+  market: market as unknown as MarketSpec,
   quests: quests.quests as unknown as QuestSpec[],
   chat: chat as { url: string; model: string; keepAlive: string; setting: string },
   sightings: sightings.sightings as unknown as SightingSpec[],

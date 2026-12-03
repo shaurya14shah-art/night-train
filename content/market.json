@@ -1,0 +1,70 @@
+{
+  "_note": "Moth's baggage car. Wagon effects are data: add / times apply in order from the engine back; 'per' adds 'each' for every thing counted (a wagon kind, kinds, position, hand, sightings, stubs, rides); 'when' replaces the plain effect at first, last, middle or short (three wagons or fewer); echo repeats the wagon ahead or behind; pays gives coins. Balance with: node tools/balance.mjs",
+  "coin": "glim",
+  "_nights": "Each full win makes every road 8% longer next time, up to ten wins, and adds a glim to each stop's pay for every two.",
+  "rules": { "hand": 6, "slots": 5, "departures": 3, "shunts": 2 },
+  "start": ["coal", "coal", "coach", "coach", "coach", "coach", "mail", "mail", "sleeper", "sleeper", "diner", "brake"],
+  "stops": [
+    { "miles": 45, "pay": 2 }, { "miles": 65, "pay": 3 }, { "miles": 90, "pay": 5, "twist": true },
+    { "miles": 125, "pay": 7 }, { "miles": 175, "pay": 10, "twist": true }, { "miles": 280, "pay": 18, "twist": true }
+  ],
+  "twists": [
+    { "id": "short", "name": "Short platform", "text": "Four wagons at most.", "slots": -1 },
+    { "id": "fog", "name": "Thick fog", "text": "You hold one card fewer.", "hand": -1 },
+    { "id": "wet", "name": "Wet rails", "text": "No shunting.", "shunts": -9 },
+    { "id": "grade", "name": "Steep grade", "text": "Multipliers are halved.", "soft": true },
+    { "id": "late", "name": "Running late", "text": "One departure fewer, shorter road.", "departures": -1, "ease": 0.7 }
+  ],
+  "wagons": [
+    { "id": "coal", "name": "Coal", "text": "+3. Or +8 right behind the engine.", "paint": "#2c2b33", "top": "coal", "fx": { "add": 3, "when": { "at": "first", "add": 8 } } },
+    { "id": "coach", "name": "Coach", "text": "+2, and +2 for every coach.", "paint": "#7c2f28", "top": "roof", "fx": { "add": 2, "per": { "what": "coach", "each": 2 } } },
+    { "id": "mail", "name": "Mail van", "text": "+2 for every kind of wagon.", "paint": "#3d5a3f", "top": "van", "fx": { "per": { "what": "kinds", "each": 2 } } },
+    { "id": "sleeper", "name": "Sleeper", "text": "+2 for each place from the engine.", "paint": "#27406b", "top": "roof", "fx": { "per": { "what": "position", "each": 2 } } },
+    { "id": "diner", "name": "Diner", "text": "Repeats the wagon ahead.", "paint": "#8a6a2c", "top": "roof", "fx": { "echo": "ahead" } },
+    { "id": "brake", "name": "Brake van", "text": "+2. Or x1.5 at the very end.", "paint": "#54382a", "top": "van", "fx": { "add": 2, "when": { "at": "last", "times": 1.5 } } },
+    { "id": "lantern", "name": "Lantern car", "text": "+2. Or x1.8 in the middle.", "paint": "#a4692a", "top": "lamp", "rare": 1, "fx": { "add": 2, "when": { "at": "middle", "times": 1.8 } } },
+    { "id": "menagerie", "name": "Menagerie", "text": "+5 for each card left in hand.", "paint": "#5c7040", "top": "bars", "rare": 1, "fx": { "per": { "what": "hand", "each": 5 } } },
+    { "id": "strongbox", "name": "Strongbox", "text": "+5, and pays 1 glim.", "paint": "#4a4d57", "top": "van", "rare": 1, "fx": { "add": 5, "pays": 1 } },
+    { "id": "saloon", "name": "Royal saloon", "text": "+4. Or +24 in a short train.", "paint": "#56306b", "top": "roof", "rare": 1, "fx": { "add": 4, "when": { "at": "short", "add": 24 } } },
+    { "id": "observation", "name": "Observatory", "text": "+3 for each sighting in your journal.", "paint": "#2d5f70", "top": "glass", "rare": 2, "fx": { "add": 2, "per": { "what": "sightings", "each": 3 } } },
+    { "id": "archive", "name": "Stub archive", "text": "+4 for each station stub.", "paint": "#8c7346", "top": "van", "rare": 2, "fx": { "add": 1, "per": { "what": "stubs", "each": 4 } } },
+    { "id": "ghost", "name": "Ghost coach", "text": "Repeats the wagon behind it.", "paint": "#83a9a6", "top": "roof", "rare": 2, "fx": { "echo": "behind" } },
+    { "id": "moth", "name": "Moth's own", "text": "x2. No questions.", "paint": "#1c1a26", "top": "lamp", "rare": 3, "fx": { "times": 2 } }
+  ],
+  "charms": [
+    { "id": "rabbit", "name": "Rabbit's foot", "text": "One more shunt at every stop.", "price": 14, "icon": "foot", "shunts": 1 },
+    { "id": "coupling", "name": "Loose coupling", "text": "Hold one more card.", "price": 30, "icon": "link", "hand": 1 },
+    { "id": "whistle", "name": "Cracked whistle", "text": "Whatever the first wagon adds, it adds twice.", "price": 22, "icon": "whistle", "firstTwice": true },
+    { "id": "timetable", "name": "Forged timetable", "text": "Every road is a tenth shorter.", "price": 26, "icon": "paper", "ease": 0.9 },
+    { "id": "ember", "name": "Live ember", "text": "Every train starts with 4 miles.", "price": 18, "icon": "ember", "head": 4 }
+  ],
+  "goods": [
+    { "id": "curtains-oxblood", "kind": "curtains", "name": "Oxblood velvet", "text": "Off an opera house. It won't miss them.", "price": 12, "ramp": ["#14060a", "#2a0b12", "#4a131d", "#6f1f2a", "#98343c", "#c26a68"] },
+    { "id": "curtains-midnight", "kind": "curtains", "name": "Midnight velvet", "text": "Same colour as the hour I got it.", "price": 12, "ramp": ["#070816", "#0f1230", "#1b204f", "#2c3372", "#48529a", "#7a86c4"] },
+    { "id": "curtains-saffron", "kind": "curtains", "name": "Saffron velvet", "text": "A sunrise you can draw shut.", "price": 16, "ramp": ["#1a0d04", "#3c1f08", "#6e3c0f", "#a3611a", "#cf8d30", "#eebf6a"] },
+    { "id": "lamp-moth", "kind": "lamp", "name": "Blue moth glass", "text": "Cold to look at. Kind to read by.", "price": 24, "shade": ["#0d1a30", "#173056", "#28528a", "#4b86bf", "#86bfe4", "#d2f0ff"], "light": [0.58, 0.9, 1.3] },
+    { "id": "lamp-rose", "kind": "lamp", "name": "Rose glass", "text": "Everyone looks forgiven under it.", "price": 24, "shade": ["#30101c", "#5c1e34", "#963852", "#c9647a", "#ea9aa6", "#ffd8d6"], "light": [1.3, 0.62, 0.72] },
+    { "id": "lamp-absinthe", "kind": "lamp", "name": "Absinthe glass", "text": "The green hour, by the yard.", "price": 28, "shade": ["#0e2012", "#1d3f20", "#377036", "#69a352", "#a8cf7c", "#e4f7b4"], "light": [0.78, 1.2, 0.52] },
+    { "id": "punch-star", "kind": "punch", "name": "Star punch", "text": "Fell off an astronomer.", "price": 9 },
+    { "id": "punch-key", "kind": "punch", "name": "Key punch", "text": "Opens nothing. Suggests a lot.", "price": 9 },
+    { "id": "punch-moth", "kind": "punch", "name": "Moth punch", "text": "Vanity. Mine.", "price": 15 },
+    { "id": "tip", "kind": "tip", "name": "A tip-off", "text": "The best thing out there tonight passes your window next.", "price": 6, "again": true },
+    { "id": "blueprint-lantern", "kind": "wagon", "wagon": "lantern", "name": "Lantern car", "text": "Starts in your deck from now on.", "price": 25 },
+    { "id": "blueprint-observation", "kind": "wagon", "wagon": "observation", "name": "Observatory", "text": "Starts in your deck from now on.", "price": 32 },
+    { "id": "blueprint-ghost", "kind": "wagon", "wagon": "ghost", "name": "Ghost coach", "text": "Starts in your deck from now on.", "price": 38 },
+    { "id": "blueprint-moth", "kind": "wagon", "wagon": "moth", "name": "Moth's own", "text": "Starts in your deck from now on.", "price": 70 }
+  ],
+  "earn": { "ticket": 1, "stub": 3, "sighting": { "common": 4, "uncommon": 7, "rare": 14 }, "again": 1, "quest": 30 },
+  "moth": {
+    "name": "Moth",
+    "look": { "skin": "#b88a78", "hair": "#e8e0ea", "style": "bob", "hat": "brim", "glasses": 1, "coat": "#231c30", "scarf": "#7a4fa0", "w": 0.95 },
+    "hello": ["Shut the door, you're letting the law in.", "Conductor. I'm luggage. You never saw me.", "Mind the crates. Some of them are napping."],
+    "rules": "Make up a train. Order matters. Cover the miles before the next stop. I pay, you never do.",
+    "good": ["Well, well. She runs.", "Now that's a train.", "Keep your voice down. But, yes."],
+    "clear": ["Made the stop. Here's your cut.", "On time. Suspicious. I like it.", "They'll be talking about that one in the yard."],
+    "bust": ["Out of steam. You keep what you made. House rule.", "Stranded. Happens to the best engines.", "Walk home rich-ish, conductor."],
+    "win": ["All six. Nobody does all six. Sit down, I need to look at you."],
+    "buy": ["A pleasure. No receipt.", "It was always yours. I was only minding it.", "Wrapped in yesterday's news."],
+    "poor": ["Come back heavier.", "I do credit. For other people.", "Your pockets are singing the wrong tune."]
+  }
+}

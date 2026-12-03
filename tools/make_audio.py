@@ -249,3 +249,11 @@ save("punch", verb(pn, 0.2, 3500, 0.14, 0.003), 0.75)
 k = t(0.95); roll = band(np.random.default_rng(21).standard_normal(len(k)), 110, 900, 1) * np.exp(-((k - 0.3) / 0.2) ** 2) * (0.7 + 0.3 * np.sin(2 * np.pi * 27 * k))
 th = np.sin(2 * np.pi * 92 * k) * np.exp(-k * 28) + band(np.random.default_rng(22).standard_normal(len(k)) * np.exp(-k * 60), 120, 1200) * 1.4; o = int(0.58 * SR); roll[o:] += th[: len(k) - o] * 0.8
 save("door", verb(roll, 0.3, 1200, 0.2, 0.003), 0.55)
+
+# ---------- the baggage car ----------
+kn = np.zeros(int(0.8 * SR))
+for a, g in [(0.0, 1), (0.16, .85), (0.42, 1)]: c = tick([148, 310], 48, 0.14, 1.1, 1500) * g; o = int(a * SR); kn[o: o + len(c)] += c
+save("knock", verb(kn, 0.3, 1400, 0.22, 0.004), 0.6)
+tt = t(0.55); cn = sum(a * np.sin(2 * np.pi * f * tt) * np.exp(-tt * d) for f, a, d in [(3120, 1, 13), (4710, .7, 17), (6240, .35, 24), (2050, .3, 20)]); c2 = np.zeros(int(0.65 * SR)); c2[: len(cn)] += cn * .7; o = int(.07 * SR); c2[o: o + len(cn)] += cn * .9
+save("coin", verb(c2, 0.35, 7000, 0.15), 0.3)
+k = t(0.12); save("deal", band(np.random.default_rng(31).standard_normal(len(k)), 900, 6200, 1) * np.exp(-((k - .03) / .016) ** 2) + tick([240], 90, 0.12, 0.2, 900) * .4, 0.4)
