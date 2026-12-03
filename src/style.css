@@ -45,3 +45,28 @@ input.spot::-moz-range-thumb { width: 1px; height: 1px; opacity: 0; border: 0; }
 .ribbon { position: absolute; right: calc(var(--px) * 24); top: calc(var(--px) * -5); width: calc(var(--px) * 10); height: calc(var(--px) * 30); border: 0; background: linear-gradient(90deg, #7c1a18, #b2352a 40%, #8c201b); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); cursor: pointer; transition: height .15s; }
 .ribbon:hover, .ribbon:focus-visible { height: calc(var(--px) * 36); outline: none; background: linear-gradient(90deg, #a52a22, #d9604a 40%, #b2352a); }
 .bound { position: absolute; display: grid; place-items: center; pointer-events: none; white-space: nowrap; line-height: 1; font-family: 'Fell', serif; color: #d8ab55; opacity: calc(.35 + .6 * var(--lit)); }
+.bound { display: flex; justify-content: space-between; align-items: center; padding: 0 calc(var(--px) * 1); }
+.lever { position: absolute; filter: brightness(var(--lit)); transform: translateY(calc(var(--px) * 165)); visibility: hidden; transition: transform .7s cubic-bezier(.6,0,.8,.4) .9s, visibility 0s 1.7s; pointer-events: none; }
+#app { clip-path: inset(0); }
+.lever.up { transform: none; visibility: visible; transition: transform .9s cubic-bezier(.2,1.1,.4,1); }
+.lever > canvas { width: 100%; height: 100%; }
+.lever .grip { position: absolute; cursor: grab; touch-action: none; pointer-events: auto; } .lever .grip:active { cursor: grabbing; }
+.lplate { position: absolute; top: calc(var(--px) * 52); width: calc(var(--px) * 84); height: calc(var(--px) * 24); padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; color: #23150f; transition: translate .12s; filter: drop-shadow(0 calc(var(--px) * 2) 0 #0008); }
+.lplate.left { right: calc(var(--px) * 122); } .lplate.right { left: calc(var(--px) * 122); }
+.lever.tight .lplate { top: calc(var(--px) * -4); } .lever.tight .lplate.left { right: calc(var(--px) * 80); } .lever.tight .lplate.right { left: calc(var(--px) * 80); }
+#app .lplate canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.lplate span { position: relative; font: calc(var(--px) * 11) / 1 'Fell', serif; } .lplate span.chalk { font: calc(var(--px) * 6.4) / 1 'Hand', cursive; color: #4b4038; }
+.lplate:hover { translate: 0 calc(var(--px) * -1); } .lplate.on { translate: 0 calc(var(--px) * 1.5); filter: brightness(1.15); }
+.lplate:focus-visible { outline: 2px solid #ffe6a0; outline-offset: 3px; }
+.drawer-card { position: absolute; display: grid; place-items: center; pointer-events: none; font: calc(var(--px) * 6.4) / 1 'Hand', cursive; color: #33221a; opacity: calc(.5 + .5 * var(--lit)); }
+.chart { position: fixed; inset: 0; margin: auto; padding: 0; border: 0; background: none; overflow: visible; width: calc(var(--m) * 460); height: calc(var(--m) * 300); outline: none; filter: drop-shadow(0 calc(var(--m) * 5) calc(var(--m) * 6) #000b); }
+.chart::backdrop { background: #07040a8c; }
+.chart[open] { animation: unfold .55s cubic-bezier(.2,.9,.3,1); }
+@keyframes unfold { from { transform: translateY(30%) scale(.5,.2); opacity: 0; } }
+#app .chart canvas.p { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#app .chart canvas.pin { width: calc(var(--m) * 9); height: calc(var(--m) * 13); filter: drop-shadow(calc(var(--m) * 1) calc(var(--m) * 1) 0 #0006); }
+.chart .title { position: absolute; right: calc(var(--m) * 48); top: calc(var(--m) * 17); font: 400 calc(var(--m) * 17) / 1 'Fell', serif; color: #3a261e; letter-spacing: .03em; }
+.chart .names span { position: absolute; white-space: nowrap; translate: 0 -55%; color: #33201a; }
+.chart .names .w { transform: translateX(-100%); }
+.chart .names .station { font: calc(var(--m) * 9.5) / 1 'Fell', serif; } .chart .names .fork { font: calc(var(--m) * 5.4) / 1 'Hand', cursive; }
+.chart .names .region { translate: -50% -50%; rotate: -6deg; font: calc(var(--m) * 7.6) / 1 'Hand', cursive; color: #2f5a3a; }

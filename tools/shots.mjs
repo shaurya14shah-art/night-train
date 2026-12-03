@@ -15,13 +15,15 @@ for (const s of all) {
   const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1 });
   p.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(s, m.type(), m.text().slice(0, 1500)));
   p.on('pageerror', (e) => console.log(s, 'PAGEERROR', e.message));
-  await p.goto(`http://localhost:5420/?hour=${hour}&weather=${weather}`);
+  await p.goto(`http://localhost:5420/?hour=${hour}&weather=${weather}${stopped === 'map' && odo === 'x' ? '&fog=off' : ''}`);
   await p.waitForSelector('#app.ready', { timeout: 20000 }).catch(() => console.log(s, 'not ready'));
-  // 'stopped' is a station index to stand at, or 'album' to open the book; otherwise we are somewhere out on the line.
-  if (!stopped) await p.evaluate((o) => { const { train: t, ride: r } = window.nt; r.running = true; r.dwell = null; r.metres = 2000; t.speed = 19; t.odo = +o; }, odo);
-  else if (stopped === 'album') await p.evaluate(() => { const { save, ride } = window.nt, n = Date.now(); save.patch({ unstamped: null, stubs: Object.fromEntries(ride.stations.slice(0, 3).map((s, i) => [s.id, { first: n - i * 4e6, last: n, count: i + 1 }])) }); document.querySelector('[aria-label="Stub album"]').click(); });
-  else await p.evaluate((i) => { const { ride: r, train: t } = window.nt; r.at = i - 1; r.dir = 1; r.metres = 0; r.metres = r.legMetres - 12; r.running = true; t.speed = 2; }, +stopped);
-  await p.waitForTimeout(stopped && stopped !== 'album' ? 14000 : 5000);
+  // 'stopped' is a station id to stand at, 'album', 'map', 'fork' or 'forkpicked'; otherwise we are somewhere out on the line.
+  if (!stopped) await p.evaluate((o) => { const { train: t, ride: r } = window.nt; r.running = true; r.dwell = null; r.metres = 1200; t.speed = 19; t.odo = +o; }, odo);
+  else if (stopped === 'album') await p.evaluate(() => { const { save } = window.nt, n = Date.now(); save.patch({ unstamped: null, stubs: Object.fromEntries(['mossgate', 'saint-alder', 'resin-mill'].map((s, i) => [s, { first: n - i * 4e6, last: n, count: i + 1 }])) }); document.querySelector('[aria-label="Stub album"]').click(); });
+  else if (stopped === 'map') await p.evaluate(() => { const { save, ride: r, world } = window.nt, n = Date.now(), s = { first: n, last: n, count: 1 }, f = { a: 1, b: 0 }; save.patch({ unstamped: null, stubs: { mossgate: s, 'saint-alder': s, 'resin-mill': s }, explored: { 'fern-mile': f, 'heron-road': f, 'mill-road': f, 'ridge-loop': { a: 0.6, b: 0 } } }); r.track = world.track('ridge-loop'); r.from = 'resin-mill'; r.metres = r.length * 0.6; document.querySelector('[aria-label="Map drawer"]').click(); });
+  else if (stopped.startsWith('fork')) await p.evaluate((pick) => { const { ride: r, train: t, world, save } = window.nt, n = Date.now(); save.patch({ unstamped: null, stubs: { ...save.data.stubs, 'resin-mill': { first: n, last: n, count: 1 } } }); document.querySelector('.stub.live')?.remove(); r.track = world.track('heron-road'); r.from = 'saint-alder'; r.running = true; r.metres = r.length - (pick === 'near' ? 14 : 125); t.speed = pick === 'near' ? 2.5 : 6; if (pick === true) setTimeout(() => r.choose('right'), 11000); }, stopped === 'forknear' ? 'near' : stopped === 'forkpicked');
+  else await p.evaluate((id) => { const { ride: r, train: t, world } = window.nt; r.track = world.exits(id, null)[0]; r.from = world.other(r.track, id); r.metres = r.length - 12; r.running = true; t.speed = 2; }, stopped);
+  await p.waitForTimeout(stopped && !['album', 'map', 'forknear'].includes(stopped) ? 14000 : 3500);
   const fps = await p.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 1000 ? requestAnimationFrame(f) : r(n); }; f(); }));
   await p.screenshot({ path: `shots/${hour}-${weather}-${w}-${odo}${stopped ? '-' + stopped : ''}.png` });
   console.log(s, 'fps', fps, await p.evaluate(() => [window.nt.train.kmh.toFixed(0), window.nt.glass.count]));

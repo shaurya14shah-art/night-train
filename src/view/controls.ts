@@ -16,7 +16,8 @@ export class Controls {
   readonly plate = Object.assign(document.createElement('div'), { className: 'plate' });
   readonly tag = Object.assign(document.createElement('div'), { className: 'tag', textContent: '' });
   /** Where we are bound, engraved under the route strip. */
-  readonly bound = Object.assign(document.createElement('div'), { className: 'bound' });
+  readonly bound = Object.assign(document.createElement('div'), { className: 'bound', innerHTML: '<span></span><span></span>' });
+  journey(from: string, to: string) { const [a, b] = this.bound.children; if (a.textContent !== from) a.textContent = from; if (b.textContent !== to) b.textContent = to; }
   private notch: number;
 
   constructor(private host: HTMLElement, private on: Handlers, volume: number) {
@@ -62,7 +63,7 @@ export class Controls {
     put(this.cord, L.cord.x - 16, 0, 32, 122);
     put(this.plate, L.plaque.x, L.plaque.y, L.plaque.w, L.plaque.h);
     this.bound.hidden = !L.route; if (L.route) put(this.bound, L.route.x, L.route.y + 17, L.route.w, 14);
-    this.bound.style.fontSize = `${9.5 * k}px`; if (!L.route) this.bound.style.display = 'none'; else this.bound.style.display = '';
+    this.bound.style.fontSize = `${8.5 * k}px`; if (!L.route) this.bound.style.display = 'none'; else this.bound.style.display = '';
     this.plate.style.fontSize = `${12.5 * k}px`;
     this.tag.style.fontSize = `${8 * k}px`;
     this.host.style.setProperty('--px', `${k}px`);

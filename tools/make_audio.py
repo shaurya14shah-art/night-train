@@ -222,3 +222,15 @@ sq = sq * (0.5 + 0.5 * np.sin(2 * np.pi * 0.9 * tt) ** 2) * 0.35 + band(rng.stan
 save("brakes", verb(band(sq * np.sin(np.pi * np.clip(tt / 7, 0, 1)) ** 1.5, 150, 1500, 1), 1.2, 1300, 0.4), 0.4)
 tt = t(2.0)
 save("hiss", band(rng.standard_normal(len(tt)), 700, 4200, 1) * np.clip(tt / 0.03, 0, 1) * np.exp(-tt * 2.3) * np.clip((2 - tt) / 0.3, 0, 1), 0.4)
+
+# ---------- the fork ----------
+tt = t(0.9)
+iron = sum(a * np.sin(2 * np.pi * f * tt) * np.exp(-tt * d) for f, a, d in [(96, 1.3, 17), (233, .8, 22), (417, .5, 26), (861, .28, 30), (1490, .14, 38)])
+iron += band(rng.standard_normal(len(tt)) * np.exp(-tt * 48), 120, 1900) * 2.0
+pre = tick([340, 760], 80, 0.12, 1.2, 2400); lever = np.zeros(len(tt) + int(0.09 * SR)); lever[-len(tt):] += iron; lever[: len(pre)] += pre * 0.5
+save("lever", verb(lever, 0.5, 1800, 0.25, 0.004), 0.85)
+save("ratchet", tick([520, 1190], 95, 0.08, 1.1, 3200), 0.4)
+pts = np.zeros(int(1.6 * SR))
+for k, (a, g) in enumerate([(0, 1), (.13, .8), (.36, .9), (.47, .7), (.80, .5), (.93, .4)]):
+    c = clack(88 + 9 * (k % 3), 0.9, 0.16); i = int(a * SR); pts[i: i + len(c)] += (c * g)[: len(pts) - i]
+save("points", pts, 0.7)

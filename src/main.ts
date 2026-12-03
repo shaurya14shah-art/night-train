@@ -7,11 +7,14 @@ import { save } from './core/save';
 import { RAIL, AXLES, Train } from './core/train';
 import { clamp } from './core/util';
 import { weatherAt } from './core/weather';
+import { world, type Side } from './core/world';
 import { Sound } from './audio/audio';
 import { Cabin, DIALS, layoutFor } from './view/cabin';
 import { Controls } from './view/controls';
 import { Glass } from './view/glass';
 import { Landscape } from './view/landscape';
+import { Lever } from './view/lever';
+import { MapSheet } from './view/map';
 import { Stubs } from './view/stubs';
 
 const host = document.getElementById('app')!;
@@ -36,23 +39,29 @@ const ride = new Ride(line, train, {
     arrived = s;
   },
   depart: (byHand) => { left = { byHand }; },
+  picked: (side) => { thrown = side; },
+  points: () => { crossed = true; },
 });
-train.odo = ride.at * 7919 + ride.metres;               // each place along the line keeps its own view
-let arrived: StationSpec | null = null, left: { byHand: boolean } | null = null, called = false, braked = false;
-if (!save.data.ride) { recordStub(ride.here.id); ride.store(); }
+const stops = content.stations.get(line.id)!;
+train.odo = content.map.tracks.indexOf(ride.track) * 7919 + ride.metres;               // each place along the line keeps its own view
+let arrived: StationSpec | null = null, left: { byHand: boolean } | null = null, called = false, braked = false, thrown: Side | null = null, crossed = false;
+if (!save.data.ride) { if (ride.here) recordStub(ride.here.id); ride.store(); }
 
 /** Turn what happened on the line into things you see and hear. A long sleep may have passed several stations: only the last one speaks. */
 function ceremony() {
   if (left) { if (stubs.waiting) void stubs.press(); if (!left.byHand) { sound.cue('horn', 0.28); } sound.cue('hiss', 0.35); called = braked = false; left = null; }
   if (arrived) { sound.cue('hiss', 0.5); sound.cue('bell', 0.4); stubs.offer(arrived); arrived = null; ride.store(); }
-  if (ride.running) {
+  if (thrown) { sound.cue('lever', 0.9, 0.97 + Math.random() * 0.06); cabin.jolt(1); thrown = null; }
+  if (crossed) { sound.cue('points', 0.6); cabin.jolt(1); called = braked = false; crossed = false; }
+  if (ride.running && world.node(ride.to).kind === 'fork') {
+    if (!braked && ride.left < 330 && !ride.choice && train.speed > 5) { braked = true; sound.cue('brakes', 0.2, 1.08); }
+  } else if (ride.running) {
     if (!called && ride.left < 620 && train.speed > 8) { called = true; sound.cue('horn-far', 0.34); }
     if (!braked && ride.left < 190 && train.speed > 5) { braked = true; sound.cue('brakes', 0.3); }
   }
   cabin.tagOn = !ride.running;
   controls.tag.textContent = ride.metres > 0 ? 'carry on' : 'pull to depart';
-  const bound = ride.atPlatform ? ride.here.name : `to ${ride.next.name}`;
-  if (controls.bound.textContent !== bound) controls.bound.textContent = bound;
+  controls.journey(world.place(ride.from).name, world.place(ride.to).name);
 }
 
 // ---------- the carriage ----------
@@ -67,11 +76,11 @@ function build() {
   land = new Landscape(L.win.w, L.win.h, line);
   glass = new Glass(L.win.w, L.win.h, land.rt.source);
   glass.lampAt = [L.lamp.x - L.win.x + 34, L.lamp.y - L.win.y - 62];
-  cabin = new Cabin(L, ride.stations.length); cabin.tagOn = !ride.running;
+  cabin = new Cabin(L, 2); cabin.tagOn = !ride.running;
   glass.quad.mesh.position.set(L.win.x, L.win.y);
   stage = new Container(); stage.scale.set(k);
   stage.addChild(glass.quad.mesh, cabin.root);
-  controls.place(L, k); stubs.place(L, k);
+  controls.place(L, k); stubs.place(L, k); lever.place(L, k); map.place(L, k);
   glass.settle(wx.rain, wx.snow, wx.fog, train.speed);
 }
 
@@ -88,10 +97,15 @@ const controls = new Controls(host, {
     ride.depart();
   },
 }, volume);
-const stubs = new Stubs(host, ride.stations, line.name, { stamp: () => { void sound.wake(); sound.play('stamp', 0.9, 0.97 + Math.random() * 0.06); cabin.jolt(0.8); }, paper: () => sound.cue('paper', 0.5), page: () => { void sound.wake(); sound.play('page', 0.6); } });
+const stubs = new Stubs(host, stops, line.name, { stamp: () => { void sound.wake(); sound.play('stamp', 0.9, 0.97 + Math.random() * 0.06); cabin.jolt(0.8); }, paper: () => sound.cue('paper', 0.5), page: () => { void sound.wake(); sound.play('page', 0.6); } });
+const lever = new Lever(host, {
+  pick: (s) => { void sound.wake(); ride.choose(s); },
+  tick: () => sound.play('ratchet', 0.45), rise: () => sound.cue('ratchet', 0.6, 0.7),
+});
+const map = new MapSheet(host, ride, { open: () => { void sound.wake(); sound.play('page', 0.7, 0.8); }, close: () => sound.play('paper', 0.6, 0.85) });
 controls.plate.textContent = `${line.name} Line`;
 build();
-{ const s = ride.stations.find((x) => x.id === save.data.unstamped); if (s && ride.atPlatform && ride.here === s) stubs.offer(s); else if (s) save.patch({ unstamped: null }); }
+{ const s = stops.find((x) => x.id === save.data.unstamped); if (s && ride.atPlatform && ride.here === s) stubs.offer(s); else if (s) save.patch({ unstamped: null }); }
 let resizing = 0;
 addEventListener('resize', () => { clearTimeout(resizing); resizing = window.setTimeout(build, 160); });
 
@@ -124,8 +138,11 @@ function frame(now: number) {
   renderer.render({ container: stage, clear: true });
   controls.placeTag(cabin.tagBox, k, cabin.tagOn);
   controls.light(cabin.lamp); stubs.light(cabin.litAtLedge);
+  lever.sync(ride.choice, dt);
+  if (map.isOpen) { map.follow(); if (now - drawn > 5000) { drawn = now; map.draw(); } }
   requestAnimationFrame(frame);
 }
+let drawn = 0;
 requestAnimationFrame((n) => { last = n; frame(n); host.classList.add('ready'); });
 
-if (import.meta.env.DEV) Object.assign(window, { nt: { ride, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });
+if (import.meta.env.DEV) Object.assign(window, { nt: { world, ride, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });

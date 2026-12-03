@@ -9,6 +9,8 @@ export interface Layout {
   W: number; H: number; win: Rect; ledge: number; board: number; plaque: Rect;
   lamp: { x: number; y: number }; tea: { x: number; y: number }; cord: { x: number; y: number };
   stub: { x: number; y: number }; stamp: { x: number; y: number }; album: { x: number; y: number };
+  /** The map drawer, let into the instrument board. */
+  map: Rect;
   /** Brass strip showing the line; null when there is no room for it. */
   route: Rect | null;
   clock: { x: number; y: number }; speed: { x: number; y: number }; glass: { x: number; y: number }; volume: { x: number; y: number };
@@ -24,6 +26,7 @@ export function layoutFor(W: number, H: number): Layout {
     lamp: { x: win.x + (tight ? 64 : 92), y: ledge + 5 }, tea: { x: win.x + (tight ? 112 : 152), y: ledge + 7 },
     cord: { x: win.x + win.w - (tight ? 62 : 92), y: 0 },
     stub: { x: Math.round(W / 2), y: ledge + 12 }, stamp: { x: Math.round(W / 2) + 70, y: ledge + 10 }, album: { x: Math.round(W / 2) + (tight ? 118 : 128), y: ledge + 10 },
+    map: (() => { const a = cx + gap + 29, b = W - (tight ? 34 : 66) - 32, w = Math.min(104, b - a - 6); return { x: Math.round((a + b - w) / 2), y: cy - 15, w, h: 31 }; })(),
     route: cx - gap - 30 - 22 > 100 ? { x: 22, y: cy - 14, w: Math.min(230, cx - gap - 30 - 22), h: 14 } : null,
     clock: { x: cx - gap, y: cy }, speed: { x: cx, y: cy }, glass: { x: cx + gap, y: cy },
     volume: { x: W - (tight ? 34 : 66), y: cy },
@@ -207,6 +210,12 @@ export class Cabin {
       if (e === 1) s -= 0.2;
       p.set(x, y, INK.wood, s);
     }
+    // the map drawer: a panel, a brass card-holder and a pull
+    const d = this.L.map;
+    p.rect(d.x, d.y, d.w, d.h, INK.wood, (i, j) => { const e = Math.min(i, j, d.w - 1 - i, d.h - 1 - j); return e === 0 ? 0 : e === 1 ? (j === 1 || i === 1 ? 0.7 : 0.16) : wood(i + 300, j + 70, 'x', 0.44, 41); });
+    const mx = d.x + Math.floor(d.w / 2);
+    p.rect(mx - 23, d.y + 4, 47, 13, INK.brass, (i, j) => (Math.min(i, j, 46 - i, 12 - j) === 0 ? (j === 0 ? 0.95 : 0.5) : 0.25)); p.rect(mx - 21, d.y + 6, 43, 9, INK.paper, (i, j) => 0.72 + (hash(i * 7 + j * 331) - 0.5) * 0.12);
+    p.rect(mx - 8, d.y + 22, 17, 4, INK.brass, (_i, j) => [0.9, 0.65, 0.4, 0.15][j]); p.rect(mx - 7, d.y + 26, 15, 1, INK.wood, 0);
     // name plate
     const q = this.L.plaque;
     p.rect(q.x + 1, q.y + 2, q.w, q.h, INK.wood, 0);
@@ -282,7 +291,8 @@ export class Cabin {
     const { plaque: q, volume: v, board } = this.L;
     const plate = 0.5 * Math.exp(-(((x - q.x - q.w / 2) / 74) ** 2) - ((y - q.y - 6) / 20) ** 2);         // a picture light over the name plate
     const dash = y >= board ? 0.42 * Math.exp(-(((x - v.x) / 60) ** 2) - ((y - v.y + 10) / 34) ** 2) : 0; // and a shaded bulb above the dial
-    return clamp(1.22 / (1 + (dx * dx + dy * dy) / 17500) + plate + dash);
+    const m = this.L.map, chart = y >= board ? 0.34 * Math.exp(-(((x - m.x - m.w / 2) / 60) ** 2) - ((y - m.y - 8) / 30) ** 2) : 0;
+    return clamp(1.22 / (1 + (dx * dx + dy * dy) / 17500) + plate + dash + chart);
   }
 
   private paintTea() {

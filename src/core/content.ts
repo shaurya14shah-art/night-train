@@ -1,5 +1,6 @@
 import sky from '../../content/sky.json';
 import weather from '../../content/weather.json';
+import map from '../../content/map.json';
 
 export type Ramp = [string, string, string, string];
 export interface SkyKey {
@@ -21,9 +22,20 @@ export interface LineSpec {
 }
 
 export interface StationPart { kind: string; x: number; [k: string]: number | string }
-export interface StationSpec {
-  id: string; name: string; minutesToNext: number; note: string; ramp: Ramp; card: string; ink: string;
-  platform: number; parts: StationPart[]; stamp: string[];
+/** Something that stands beside the line: a station, or a fork with its signal box. */
+export interface PlaceSpec { id: string; name: string; ramp: Ramp; platform: number; reach?: number; parts: StationPart[] }
+export interface StationSpec extends PlaceSpec {
+  /** Chalked on the lever's plate until you have been there. */
+  hint: string; note: string; card: string; ink: string; stamp: string[];
+}
+export interface MapNode extends Partial<PlaceSpec> { id: string; kind: 'station' | 'fork'; x: number; y: number; label: 'w' | 'e' }
+export interface TrackSpec { id: string; line: string; a: string; b: string; minutes: number; path: [number, number][] }
+export interface MapSpec {
+  title: string; start: string; size: [number, number];
+  land: { seed: number; cx: number; cy: number; rx: number; ry: number };
+  /** 'label' is where the name is written once any track of 'line' has been ridden. */
+  regions: { name: string; label?: [number, number]; line?: string; glyph: string; x: number; y: number; r: number; count: number }[];
+  nodes: MapNode[]; tracks: TrackSpec[];
 }
 
 const stationFiles = import.meta.glob<{ line: string; stations: StationSpec[] }>('../../content/stations/*.json', { eager: true, import: 'default' });
@@ -34,5 +46,6 @@ export const content = {
   sky: sky.keys as SkyKey[],
   weather: weather as unknown as { blockMinutes: number; blendMinutes: number; kinds: Record<WeatherKind, WeatherMix> },
   lines: new Map(Object.values(lineFiles).map((l) => [l.id, l])),
+  map: map as unknown as MapSpec,
   stations: new Map(Object.values(stationFiles).map((f) => [f.line, f.stations])),
 };

@@ -62,19 +62,54 @@ await p.getByLabel('Hand stamp').click(); await p.waitForTimeout(1000); ok('the 
 await p.screenshot({ path: 'shots/stamped.png' });
 await p.waitForTimeout(3800); ok('then it goes into the album', await p.locator('.stub.live').count() === 0);
 await p.mouse.click(...mid(await box('Whistle cord')));
-const t0 = Date.now(); await p.waitForFunction(() => nt.ride.at === 1, null, { timeout: 90000 }); const secs = (Date.now() - t0) / 1000;
+const t0 = Date.now(); await p.waitForFunction(() => nt.ride.from === 'saint-alder', null, { timeout: 90000 }); const secs = (Date.now() - t0) / 1000;
 ok('a one-minute leg takes about a minute', secs > 48 && secs < 72, secs.toFixed(0) + 's');
 ok('stops dead at the platform', await p.evaluate(() => nt.train.speed === 0 && nt.ride.metres === 0 && Math.abs(nt.ride.nearest.ahead) < 0.01));
 await p.waitForTimeout(1200); await p.keyboard.press('Tab'); await p.getByRole('button', { name: 'Stub album' }).click();
 ok('album opens', await p.locator('dialog[open]').count() === 1 && (await p.locator('.album .head').textContent()) === 'Pine Valley, 2 of 4', await p.locator('.album .head').textContent());
 await p.keyboard.press('Escape'); ok('Escape closes it', await p.locator('dialog[open]').count() === 0);
 await p.getByRole('button', { name: 'Stub album' }).click(); await p.mouse.click(8, 8); ok('clicking away closes it', await p.locator('dialog[open]').count() === 0);
-const sim = await p.evaluate(() => { const r = nt.ride, seen = []; for (let i = 0; i < 4000 && seen.length < 6; i++) { const a = r.at, d = r.dir; r.advance(1, performance.now() / 1000 + i); if (r.at !== a) seen.push(r.here.id); } return { seen, stubs: nt.save.data.stubs }; });
-ok('leaves by itself, turns round at the end, and comes back', sim.seen.join() === 'resin-mill,highlonely,resin-mill,saint-alder,mossgate,saint-alder', sim.seen.join(' '));
-ok('every pass is tallied', sim.stubs['resin-mill'].count === 2 && sim.stubs['saint-alder'].count === 3);
+// ---- the fork ----
+const toFork = () => p.evaluate(() => { const { ride: r, train: t, world } = nt; r.choice = null; r.track = world.track('heron-road'); r.from = 'saint-alder'; r.running = true; r.metres = r.length - 340; t.speed = 16; });
+await toFork(); await p.waitForFunction(() => nt.ride.choice, null, { timeout: 60000 }); const tLever = Date.now(); await p.waitForTimeout(1200);
+const up = await p.evaluate(() => ({ v: getComputedStyle(document.querySelector('.lever')).visibility, plates: [...document.querySelectorAll('.lplate span')].map((x) => x.textContent), kmh: nt.train.kmh, left: nt.ride.choice.ways.left.id }));
+ok('the train slows and the lever rises', up.v === 'visible' && up.kmh < 26, `${up.kmh.toFixed(0)} km/h, plates: ${up.plates.join(' | ')}`);
+ok('left and right match the map', up.left === 'mill-road');
+ok('unvisited names stay hidden behind a hint', up.plates[0] === 'sap on the wind' && up.plates[1] === 'thin, cold air');
+await p.waitForFunction(() => nt.ride.choice?.picked, null, { timeout: 45000 }); const wait = (Date.now() - tLever) / 1000;
+ok('left alone for 30s it picks by itself', wait > 28.5 && wait < 31.5, wait.toFixed(1) + 's');
+await p.waitForFunction(() => nt.ride.from === 'heron-fork', null, { timeout: 40000 });
+await p.waitForTimeout(2200); ok('then the lever goes away', await p.evaluate(() => getComputedStyle(document.querySelector('.lever')).visibility === 'hidden'));
+await toFork(); await p.evaluate(() => { nt.ride.metres = nt.ride.length - 128; nt.train.speed = 6; }); await p.waitForFunction(() => nt.ride.choice); await p.waitForTimeout(1100);
+await p.getByRole('button', { name: /left line/ }).click(); ok('a plate throws the lever', await p.evaluate(() => nt.ride.choice.picked === 'left')); await p.waitForTimeout(500);
+const g = await p.locator('.lever .grip').boundingBox(); await p.mouse.move(...mid(g)); await p.mouse.down(); await p.mouse.move(g.x + 160, g.y + 10, { steps: 12 }); await p.mouse.move(g.x + 300, g.y + 60, { steps: 12 }); await p.mouse.up();
+ok('dragging the lever changes your mind', await p.evaluate(() => nt.ride.choice.picked === 'right'));
+await p.waitForFunction(() => nt.ride.from === 'heron-fork', null, { timeout: 60000 }); ok('and the train takes that line', await p.evaluate(() => nt.ride.track.id === 'high-road'));
+
+// ---- the map ----
+await p.evaluate(() => { const n = Date.now(), s = { first: n, last: n, count: 1 }; nt.save.patch({ stubs: { mossgate: s, 'saint-alder': s }, explored: { 'fern-mile': { a: 1, b: 0 }, 'heron-road': { a: 1, b: 0 }, 'high-road': { a: 0.3, b: 0 } } }); nt.ride.metres = nt.ride.length * 0.3; });
+await p.getByRole('button', { name: 'Map drawer' }).click(); await p.waitForTimeout(700);
+const names = await p.locator('.chart .names span').allTextContents();
+ok('map names only where you have been', names.includes('Saint Alder') && names.includes('Heron Fork') && !names.includes('Highlonely') && !names.includes('Resin Mill'), names.join(', '));
+const ink = await p.evaluate(() => { const g = document.querySelector('.chart canvas').getContext('2d'), red = (x, y) => { const d = g.getImageData(x - 4, y - 4, 9, 9).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] - d[i + 1] > 60) n++; return n; }; return { ridden: red(106, 180), unvisited: red(196, 108), millRoad: red(128, 120) }; });
+ok('unridden track stays under the fog', ink.ridden > 5 && ink.unvisited === 0 && ink.millRoad === 0, JSON.stringify(ink));
+await p.keyboard.press('Escape'); ok('map folds away', await p.locator('dialog[open]').count() === 0);
+
+// ---- a long night, at real length ----
 await p.goto('http://localhost:5420/?hour=21&weather=clear'); await p.waitForSelector('#app.ready');
-const legs = await p.evaluate(() => { const r = nt.ride, out = []; r.at = 0; r.dir = 1; r.metres = 0; r.running = true; let s = 0, n = 0; while (out.length < 3 && n++ < 8000) { const a = r.at; r.advance(0.5, n / 2); s += r.running ? 0.5 : 0; if (r.at !== a) { out.push(+(s / 60).toFixed(1)); s = 0; } } return out; });
-ok('real legs last 5 to 20 minutes', legs.length === 3 && legs.every((m) => m >= 5 && m <= 20), legs.join(', ') + ' min');
+const night = await p.evaluate(() => {
+  const { ride: r, world, train } = nt, legs = [], seen = new Set(); r.track = world.track('fern-mile'); r.from = 'mossgate'; r.metres = 0; r.running = true; r.choice = null; let s = 0, was = r.running, forks = 0, f = false, back = 0, prev = 0;
+  for (let n = 0; n < 60000 && legs.length < 40; n++) { r.advance(0.5, n / 2); if (r.running) s += 0.5; if (!!r.choice !== f) { f = !f; if (f) forks++; } if (train.odo < prev) back++; prev = train.odo; if (was && !r.running) { legs.push([s / 60, r.from]); seen.add(r.from); s = 0; } was = r.running; }
+  return { min: Math.min(...legs.map((l) => l[0])), max: Math.max(...legs.map((l) => l[0])), n: legs.length, seen: [...seen], forks, back };
+});
+ok('40 legs, every station reached, none stuck', night.n === 40 && night.seen.length === 4 && night.forks > 5 && !night.back, JSON.stringify(night));
+ok('every leg lasts 5 to 20 minutes', night.min >= 5 && night.max <= 20, `${night.min.toFixed(1)} to ${night.max.toFixed(1)} min`);
+
+// ---- a save from step 2 ----
+await p.evaluate(() => { nt.save.patch = () => {}; const s = { first: 5, last: 5, count: 2 }; localStorage.setItem('night-train', JSON.stringify({ v: 1, volume: 0.4, lamp: true, ride: { line: 'pine-valley', at: 2, dir: 1, metres: 900 }, stubs: { mossgate: s, 'saint-alder': s, 'resin-mill': s }, unstamped: null })); });
+await p.reload(); await p.waitForSelector('#app.ready');
+const old = await p.evaluate(() => ({ t: nt.ride.track.id, f: nt.ride.from, m: nt.ride.metres, stubs: Object.values(nt.save.data.stubs).map((s) => s.count).join(), e: Object.keys(nt.save.data.explored).join() }));
+ok('a step 2 save carries over', old.t === 'ridge-loop' && old.f === 'resin-mill' && old.m === 900 && old.stubs === '2,2,2' && old.e === 'fern-mile,heron-road,mill-road', JSON.stringify(old));
 await p.setViewportSize({ width: 1000, height: 640 }); await p.waitForTimeout(600);
 const fps = await p.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 1000 ? requestAnimationFrame(f) : r(n); }; f(); })); ok('smooth after resize @2x', fps > 50, fps + ' fps');
 ok('no console errors', !errs.length, errs.slice(0, 3).join(' | '));

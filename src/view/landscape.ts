@@ -1,5 +1,5 @@
 import { Container, RenderTexture, type Renderer } from 'pixi.js';
-import type { LineSpec, StationSpec, WeatherMix } from '../core/content';
+import type { LineSpec, PlaceSpec, WeatherMix } from '../core/content';
 import type { SkyState } from '../core/clock';
 import { paintLayer } from '../art/scenery';
 import { STATION, paintStation, type StationArt } from '../art/station';
@@ -170,8 +170,8 @@ const arr = (c: RGB) => c as unknown as Float32Array;
 export interface Frame {
   sky: SkyState; hour: number; wx: WeatherMix; odo: number; speed: number; time: number; dt: number;
   settled: number; wet: number; moon: number | null; phase: number; lamp: number;
-  /** The closest station and how many metres ahead it stands. */
-  station: { station: StationSpec; ahead: number }; signal: boolean;
+  /** The closest station or fork and how many metres ahead it stands. */
+  station: { station: PlaceSpec; ahead: number }; signal: boolean;
 }
 
 /** Everything on the far side of the glass, composed at one art pixel per texel. */
@@ -252,7 +252,7 @@ export class Landscape {
   }
 
   private snowCol: RGB;
-  private platform(spec: StationSpec) {
+  private platform(spec: PlaceSpec) {
     let p = this.platforms.get(spec.id);
     if (!p) {
       const art = paintStation(spec), r = spec.ramp.map(hex);
@@ -285,12 +285,12 @@ export class Landscape {
     const gap = [-9, -9]; this.sweep = 0;
     for (const p of this.platforms.values()) p.q.mesh.visible = false;
     const off = s.station.ahead * PX_PER_M * (124 / 120);
-    if (Math.abs(off) < 2400) {
+    if (Math.abs(off) < 2600) {
       const { q, art } = this.platform(s.station.station), cx = this.w / 2 + off;
       const lights = clamp(Math.max(sky.stars * 1.4, sky.lights * 1.3) + 0.5 * wx.fog);
       q.mesh.visible = cx + art.w / 2 > 0 && cx - art.w / 2 < this.w;
       Object.assign(q.u, { uLeft: Math.floor(cx - art.anchor), uLights: lights, uSnow: s.settled, uWet: s.wet, uFog: wx.fog, uSignal: s.signal ? 1 : 0, uLamp: 0.5 + 0.5 * s.lamp, uTrain: sky.stars, uAmb: arr(amb), uHaze: arr(haze) });
-      gap[0] = cx - art.extent; gap[1] = cx + art.extent;
+      if (art.extent) { gap[0] = cx - art.extent; gap[1] = cx + art.extent; }
       for (const x of art.lamps) this.sweep += lights * Math.exp(-(((cx + x - this.w / 2) / (this.w * 0.22)) ** 2));
     }
     for (const l of this.layers) {

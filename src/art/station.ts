@@ -1,4 +1,4 @@
-import type { StationSpec } from '../core/content';
+import type { PlaceSpec } from '../core/content';
 import { clamp, hash, makeRng } from '../core/util';
 import { IndexMap, noise2 } from './raster';
 import { birch, pine } from './scenery';
@@ -34,8 +34,8 @@ const figure = (m: IndexMap, x: number, y: number, raised: boolean) => {
   m.set(x + lx + 1, y + ly - 1, 0.1);
 };
 
-export function paintStation(s: StationSpec): StationArt {
-  const pad = 200, w = s.platform + pad * 2, ax = Math.round(w / 2), H = STATION.h, half = s.platform / 2;
+export function paintStation(s: PlaceSpec): StationArt {
+  const pad = s.reach ?? 200, bare = s.platform === 0, w = s.platform + pad * 2, ax = Math.round(w / 2), H = STATION.h, half = s.platform / 2;
   const m = new IndexMap(w + STATION.masterW * 2, H), rng = makeRng(s.id.length * 977 + s.platform);
   const lamps: number[] = [], glows: [number, number, number, number, number, boolean?][] = [];
   let master: StationArt['master'] = null;
@@ -134,7 +134,23 @@ export function paintStation(s: StationSpec): StationArt {
       rect(x - 3, y - 4, 8, 5, 0.16, 0.6, 0, 0); rect(x - 2, y - 38, 6, 2, 0.3, 0, 0, 0);
       rect(x - 4, top, 10, 11, (i) => (i === 0 || i === 9 ? 0.12 : 1), 0, 0, 0); rect(x - 3, top + 1, 8, 9, 1, 0, 1, 0);
       for (let j = 0; j < 4; j++) rect(x - 5 + j, top - 1 - j, 12 - j * 2, 1, 0.16, 1, 0, 0);
-      glows.push([x + 1, top + 5, 40, 40, 0.95], [x + 1, y + 4, 92, 30, 0.95, false], [x + 1, y - 34, 62, 62, 0.35, false]);
+      glows.push([x + 1, top + 5, 40, 40, 0.95], [x + 1, y + 4, 92, 30, bare ? 0.6 : 0.95, bare], [x + 1, y - 34, 62, 62, 0.35, false]);
+    }
+    if (p.kind === 'branch') for (let i = 0; i < 1500; i++) {                           // the other way, curving off across the field
+      const yy = (k: number) => B + 5 + 62 * Math.exp(-k / 210), y = yy(i), near = (y - B) / 66, g = 2 + near * 9;
+      for (let j = -g * 0.9; j <= g * 1.9; j++) m.set(x + i, y + j, 0.3 + (hash(i * 7 + Math.round(y + j) * 131) - 0.5) * 0.34, 0.75, 0, 0.5);
+      if (i % Math.round(5 + near * 7) < 2 + near * 2) for (let j = -g * 0.5; j <= g * 1.5; j++) m.set(x + i + j * 0.3, y + j, 0.12, 0.3, 0, 0);
+      for (const r of [0, g]) { m.set(x + i, y + r, 0.95, 0.1, 0, 0); m.set(x + i, y + r + 1, 0.16, 0, 0, 0); }
+    }
+    if (p.kind === 'semaphore') {
+      const h = n('h', 140), y = B + 14;
+      rect(x - 1, y - h, 4, h, (i, j) => 0.86 - i * 0.16 - (j > h - 26 ? 0.6 : 0), 0.1, 0, 0);
+      for (let j = 8; j < h; j += 5) rect(x + 4, y - j, 4, 1, 0.3, 0, 0, 0);
+      rect(x + 8, y - h + 6, 1, h - 6, 0.24, 0, 0, 0); rect(x - 2, y - h - 5, 6, 5, (i) => 0.7 - i * 0.1, 1, 0, 0);
+      for (const [ay, tilt] of [[12, 0], [46, 0.7]]) {
+        for (let i = 2; i < 34; i++) for (let j = -3; j <= 3; j++) m.set(x - i, y - h + ay + j - i * tilt * 0.8, i > 24 && i < 28 ? 0.95 : 0.56 - j * 0.05, j < -2 ? 0.9 : 0, 0, 0);
+        rect(x + 4, y - h + ay - 3, 5, 6, 0.08, 0, 0, 0); rect(x + 5, y - h + ay - 2, 3, 4, 1, 0, 1, 0); glows.push([x + 6, y - h + ay, 22, 22, 0.8]);
+      }
     }
     if (p.kind === 'sign') {
       const t = lettering(s.name, 21), bw = t.w + 22, bh = 30, y = B - 52, x0 = Math.round(x - bw / 2);

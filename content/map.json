@@ -1,0 +1,39 @@
+{
+  "_note": "The continent. 'nodes' are stations (details in content/stations) and forks; 'tracks' join them, 'minutes' is real time and 'path' bends the line on paper. A fork with two ways out raises the lever. Coordinates are paper pixels on a 460 x 300 sheet.",
+  "title": "The Fallow Reach",
+  "start": "mossgate",
+  "size": [460, 300],
+  "land": { "seed": 12, "cx": 232, "cy": 152, "rx": 196, "ry": 122 },
+  "regions": [
+    { "name": "Pine Valley", "label": [196, 172], "line": "pine-valley", "glyph": "pine", "x": 132, "y": 150, "r": 60, "count": 70 },
+    { "name": "", "glyph": "peak", "x": 176, "y": 62, "r": 62, "count": 26 },
+    { "name": "", "glyph": "peak", "x": 258, "y": 78, "r": 44, "count": 14 },
+    { "name": "", "glyph": "town", "x": 318, "y": 152, "r": 46, "count": 24 },
+    { "name": "", "glyph": "dune", "x": 286, "y": 222, "r": 52, "count": 30 },
+    { "name": "", "glyph": "arch", "x": 344, "y": 92, "r": 34, "count": 10 },
+    { "name": "", "glyph": "reed", "x": 122, "y": 232, "r": 40, "count": 24 }
+  ],
+  "nodes": [
+    { "id": "mossgate", "kind": "station", "x": 92, "y": 206, "label": "e" },
+    { "id": "saint-alder", "kind": "station", "x": 116, "y": 168, "label": "w" },
+    { "id": "heron-fork", "kind": "fork", "x": 148, "y": 144, "label": "e", "name": "Heron Fork",
+      "ramp": ["#140f0d", "#3a2b22", "#84694c", "#efe2bf"], "platform": 0, "reach": 1500,
+      "parts": [
+        { "kind": "branch", "x": 40 },
+        { "kind": "pine", "x": 1290, "h": 150 }, { "kind": "pine", "x": 1240, "h": 112 }, { "kind": "pine", "x": 1345, "h": 128 }, { "kind": "pine", "x": 1400, "h": 140 }, { "kind": "pine", "x": 1450, "h": 104 },
+        { "kind": "house", "x": -150, "w": 84, "h": 62, "roof": 34 },
+        { "kind": "sign", "x": 100 },
+        { "kind": "semaphore", "x": -62, "h": 148 },
+        { "kind": "lamp", "x": -232 }, { "kind": "lamp", "x": 6 }
+      ] },
+    { "id": "resin-mill", "kind": "station", "x": 132, "y": 102, "label": "e" },
+    { "id": "highlonely", "kind": "station", "x": 196, "y": 108, "label": "e" }
+  ],
+  "tracks": [
+    { "id": "fern-mile", "line": "pine-valley", "a": "mossgate", "b": "saint-alder", "minutes": 6, "path": [[88, 190], [106, 180]] },
+    { "id": "heron-road", "line": "pine-valley", "a": "saint-alder", "b": "heron-fork", "minutes": 3, "path": [[128, 160], [136, 148]] },
+    { "id": "mill-road", "line": "pine-valley", "a": "heron-fork", "b": "resin-mill", "minutes": 5, "path": [[144, 128], [128, 120]] },
+    { "id": "high-road", "line": "pine-valley", "a": "heron-fork", "b": "highlonely", "minutes": 6, "path": [[166, 142], [178, 124]] },
+    { "id": "ridge-loop", "line": "pine-valley", "a": "resin-mill", "b": "highlonely", "minutes": 7, "path": [[142, 88], [166, 86], [186, 94]] }
+  ]
+}

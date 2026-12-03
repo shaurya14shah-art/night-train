@@ -1,11 +1,11 @@
 {
   "line": "pine-valley",
-  "_note": "Stations in order along the line. 'x' is art pixels from where the train stops. 'stamp' is drawn in text: # is ink. minutesToNext is real minutes.",
+  "_note": "The stations of one line, in album order. Where they stand and what joins them is in content/map.json. 'x' is art pixels from where the train stops. 'stamp' is drawn in text: # is ink.",
   "stations": [
     {
       "id": "mossgate",
+      "hint": "ferns, and home",
       "name": "Mossgate",
-      "minutesToNext": 6,
       "note": "Where the line begins, under the ferns.",
       "ramp": ["#140f0d", "#3a2b22", "#84694c", "#efe2bf"],
       "card": "#d9c894",
@@ -64,8 +64,8 @@
     },
     {
       "id": "saint-alder",
+      "hint": "a bell, far off",
       "name": "Saint Alder",
-      "minutesToNext": 8,
       "note": "They ring the bell for trains.",
       "ramp": ["#12131a", "#333a45", "#7c8285", "#efe8d2"],
       "card": "#c8cfc0",
@@ -124,8 +124,8 @@
     },
     {
       "id": "resin-mill",
+      "hint": "sap on the wind",
       "name": "Resin Mill",
-      "minutesToNext": 7,
       "note": "Smells of sap and warm machinery.",
       "ramp": ["#150d09", "#452a1a", "#92663c", "#f0dcb0"],
       "card": "#dcb683",
@@ -183,9 +183,9 @@
     },
     {
       "id": "highlonely",
+      "hint": "thin, cold air",
       "name": "Highlonely",
-      "minutesToNext": 7,
-      "note": "End of the line. Plenty of sky.",
+      "note": "The top of the loop. Plenty of sky.",
       "ramp": ["#0e1019", "#2c3346", "#727d90", "#f1eee2"],
       "card": "#b9c4d6",
       "ink": "#27356a",
