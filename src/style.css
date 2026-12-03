@@ -17,3 +17,31 @@ input.spot::-moz-range-thumb { width: 1px; height: 1px; opacity: 0; border: 0; }
 .plate, .tag { position: absolute; display: grid; place-items: center; pointer-events: none; white-space: nowrap; line-height: 1; }
 .plate { font-family: 'Fell', serif; color: #2b1508; text-shadow: 0 1px 0 #ffe9a866; letter-spacing: .04em; }
 .tag { font-family: 'Hand', cursive; color: #33221a; transition: opacity .4s; }
+:root { --lit: 1; }
+#app { --u: calc(var(--px) * 1); }
+#app canvas.p, .thing canvas, .stub canvas, .album canvas, .slot canvas { image-rendering: pixelated; }
+.thing { border-radius: 4px; filter: brightness(var(--lit)); }
+#app .thing canvas, #app .stub canvas, #app .album canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.stub { position: absolute; width: calc(var(--px) * 98); height: calc(var(--px) * 58); color: var(--ink); line-height: 1; }
+.stub.live { cursor: pointer; filter: brightness(var(--lit)) drop-shadow(0 calc(var(--px) * 2) 0 #0007); }
+.stub > * { position: absolute; }
+.stub .name { font: 400 calc(var(--px) * 10.5) / 1 'Fell', serif; left: calc(var(--px) * 15); top: calc(var(--px) * 9); white-space: nowrap; }
+.stub .line { font: calc(var(--px) * 5.6) / 1 'Fell', serif; left: calc(var(--px) * 15); top: calc(var(--px) * 21); opacity: .85; }
+.stub .date { font: calc(var(--px) * 5.3) / 1 'Hand', cursive; left: calc(var(--px) * 15); bottom: calc(var(--px) * 9.5); color: #2b2430; white-space: nowrap; }
+.stub .ring { right: calc(var(--px) * 8); bottom: calc(var(--px) * 7.5); width: calc(var(--px) * 31); height: calc(var(--px) * 31); border-radius: 50%; border: calc(var(--px) * .7) dotted var(--ink); opacity: .5; }
+.stub .ink { right: calc(var(--px) * 7); bottom: calc(var(--px) * 6.5); width: calc(var(--px) * 33); height: calc(var(--px) * 33); opacity: 0; }
+.stub.stamped .ink { opacity: .92; } .stub.stamped .ring { opacity: 0; }
+.album { position: fixed; inset: 0; margin: auto; padding: 0; border: 0; background: none; overflow: visible; width: calc(var(--px) * 318); height: calc(var(--px) * 206); outline: none; filter: drop-shadow(0 calc(var(--px) * 6) calc(var(--px) * 5) #000a); }
+.album::backdrop { background: #07040a8c; }
+.album[open] { animation: lift .42s cubic-bezier(.2,.9,.3,1); }
+@keyframes lift { from { transform: translateY(24%) scale(.82, .6); opacity: 0; } }
+.album .head { position: absolute; left: calc(var(--px) * 20); top: calc(var(--px) * 15); font: 400 calc(var(--px) * 8) / 1.2 'Hand', cursive; color: #3a2a22; }
+.album .slots { position: absolute; inset: calc(var(--px) * 34) calc(var(--px) * 20) calc(var(--px) * 12); display: grid; grid-auto-flow: column; grid-template: repeat(2, 1fr) / repeat(2, 1fr); column-gap: calc(var(--px) * 24); }
+.slot { position: relative; display: flex; flex-direction: column; align-items: center; }
+.slot .stub { position: relative; filter: drop-shadow(0 calc(var(--px) * 1) 0 #0004); }
+.slot .note { max-width: calc(var(--px) * 124); margin-top: calc(var(--px) * 3); font: calc(var(--px) * 5.3) / 1.45 'Hand', cursive; color: #4a382c; text-align: center; }
+.slot.empty { align-self: start; justify-self: center; width: calc(var(--px) * 98); height: calc(var(--px) * 58); border: calc(var(--px) * .7) dashed #8a7350; }
+#app .slot.empty canvas { inset: 0; margin: auto; width: calc(var(--px) * 33); height: calc(var(--px) * 33); filter: grayscale(1) brightness(.6); opacity: .13; }
+.ribbon { position: absolute; right: calc(var(--px) * 24); top: calc(var(--px) * -5); width: calc(var(--px) * 10); height: calc(var(--px) * 30); border: 0; background: linear-gradient(90deg, #7c1a18, #b2352a 40%, #8c201b); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); cursor: pointer; transition: height .15s; }
+.ribbon:hover, .ribbon:focus-visible { height: calc(var(--px) * 36); outline: none; background: linear-gradient(90deg, #a52a22, #d9604a 40%, #b2352a); }
+.bound { position: absolute; display: grid; place-items: center; pointer-events: none; white-space: nowrap; line-height: 1; font-family: 'Fell', serif; color: #d8ab55; opacity: calc(.35 + .6 * var(--lit)); }

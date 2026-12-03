@@ -8,6 +8,9 @@ export interface Rect { x: number; y: number; w: number; h: number }
 export interface Layout {
   W: number; H: number; win: Rect; ledge: number; board: number; plaque: Rect;
   lamp: { x: number; y: number }; tea: { x: number; y: number }; cord: { x: number; y: number };
+  stub: { x: number; y: number }; stamp: { x: number; y: number }; album: { x: number; y: number };
+  /** Brass strip showing the line; null when there is no room for it. */
+  route: Rect | null;
   clock: { x: number; y: number }; speed: { x: number; y: number }; glass: { x: number; y: number }; volume: { x: number; y: number };
 }
 
@@ -20,6 +23,8 @@ export function layoutFor(W: number, H: number): Layout {
     plaque: { x: Math.round(W / 2) - 62, y: 5, w: 124, h: 20 },
     lamp: { x: win.x + (tight ? 64 : 92), y: ledge + 5 }, tea: { x: win.x + (tight ? 112 : 152), y: ledge + 7 },
     cord: { x: win.x + win.w - (tight ? 62 : 92), y: 0 },
+    stub: { x: Math.round(W / 2), y: ledge + 12 }, stamp: { x: Math.round(W / 2) + 70, y: ledge + 10 }, album: { x: Math.round(W / 2) + (tight ? 118 : 128), y: ledge + 10 },
+    route: cx - gap - 30 - 22 > 100 ? { x: 22, y: cy - 14, w: Math.min(230, cx - gap - 30 - 22), h: 14 } : null,
     clock: { x: cx - gap, y: cy }, speed: { x: cx, y: cy }, glass: { x: cx + gap, y: cy },
     volume: { x: W - (tight ? 34 : 66), y: cy },
   };
@@ -37,15 +42,15 @@ const face = (p: Paint, cx: number, cy: number, r: number) =>
 class Gauge {
   readonly sprite: Sprite;
   private key = '';
-  constructor(x: number, y: number, private draw: (p: Paint, v: number[]) => void) {
+  constructor(x: number, y: number, private draw: (p: Paint, v: number[]) => void, private w = 55, private h = 55) {
     this.sprite = new Sprite(Texture.EMPTY);
-    this.sprite.position.set(x - 27, y - 27);
+    this.sprite.position.set(x - Math.floor(w / 2), y - Math.floor(h / 2));
   }
   set(...v: number[]) {
     const key = v.join();
     if (key === this.key) return;
     this.key = key;
-    const p = new Paint(55, 55); this.draw(p, v);
+    const p = new Paint(this.w, this.h); this.draw(p, v);
     const old = this.sprite.texture; this.sprite.texture = p.texture();
     if (old !== Texture.EMPTY) old.destroy(true);
   }
@@ -109,16 +114,25 @@ const drawVolume = (p: Paint, [v, down]: number[]) => {
   p.disc(C, C + o, 2.5, INK.brass, (nx, ny) => 0.55 - (nx + ny) * 0.45, 0);
 };
 
+/** A slotted brass rule: a pin for each station and a little red marker that creeps along it. */
+const drawRoute = (n: number) => (p: Paint, [px]: number[]) => {
+  const w = p.w, x0 = 7, x1 = w - 8;
+  p.rect(0, 3, w, 10, INK.brass, (i, j) => (j === 0 ? 0.85 : j === 9 ? 0.2 : 0.58 + 0.12 * Math.sin(i * 0.07)));
+  for (let x = x0; x <= x1; x++) { p.set(x, 7, INK.wood, 0, 0); p.set(x, 8, INK.wood, 0.1, 0); }
+  for (let k = 0; k < n; k++) { const x = x0 + Math.round((k / (n - 1)) * (x1 - x0)); p.disc(x, 7.5, 2.6, INK.brass, (nx, ny) => 0.6 - (nx + ny) * 0.5, 0); p.set(x, 7, INK.wood, 0.1, 0); p.set(x, 8, INK.wood, 0.1, 0); }
+  const m = x0 + px; for (let j = 0; j < 8; j++) for (let i = -3 + Math.floor(j / 2); i <= 3 - Math.floor(j / 2); i++) p.set(m + i, j, INK.red, 0.62 - i * 0.12 - j * 0.03, 0);
+};
+
 export class Cabin {
   readonly root = new Container();
   private base: Sprite; private lit: Sprite; private shadeOn: Sprite; private teaSprite: Sprite; private steam: Quad; private halo: Quad;
   private cordC = new Container(); private tag: Sprite;
-  private clock: Gauge; private speed: Gauge; private glass: Gauge; private volume: Gauge;
+  private clock: Gauge; private speed: Gauge; private glass: Gauge; private volume: Gauge; private route: Gauge | null = null;
   private textures: Texture[] = [];
   private cordPull = 0; private cordVel = 0; private sway = 0; private swayV = 0; private teaHop = 0; private needle = 0;
-  lamp = 1; pulling = 0; volumeDown = false; tagOn = true;
+  lamp = 1; litAtLedge = 1; pulling = 0; volumeDown = false; tagOn = true;
 
-  constructor(readonly L: Layout) {
+  constructor(readonly L: Layout, stations: number) {
     const still = new Paint(L.W, L.H);
     this.paintWalls(still); this.paintCurtains(still); this.paintLamp(still);
     this.base = this.sprite(still);
@@ -138,10 +152,13 @@ export class Cabin {
     this.clock = new Gauge(L.clock.x, L.clock.y, drawClock); this.speed = new Gauge(L.speed.x, L.speed.y, drawSpeed);
     this.glass = new Gauge(L.glass.x, L.glass.y, drawGlass); this.volume = new Gauge(L.volume.x, L.volume.y, drawVolume);
 
+    if (L.route) { const r = L.route; this.route = new Gauge(r.x + Math.floor(r.w / 2), r.y + Math.floor(r.h / 2), drawRoute(stations), r.w, r.h); }
+
     const rope = this.sprite(this.paintRope()); rope.anchor.set(0.5, 0); rope.y = -40;
     this.tag = this.sprite(this.paintTag()); this.tag.position.set(-39, 86);
     this.cordC.addChild(this.tag, rope); this.cordC.position.set(L.cord.x, 0);
     this.root.addChild(this.base, this.lit, this.shadeOn, this.halo.mesh, this.steam.mesh, this.teaSprite, this.clock.sprite, this.speed.sprite, this.glass.sprite, this.volume.sprite, this.cordC);
+    if (this.route) this.root.addChild(this.route.sprite);
   }
   private sprite(p: Paint) { const t = p.texture(); this.textures.push(t); return new Sprite(t); }
 
@@ -311,9 +328,9 @@ export class Cabin {
   /** Where the paper tag's writing should sit, in art pixels. */
   get tagBox() { return { x: this.L.cord.x - 39, y: 86 + 37 + Math.round(this.cordPull), w: 78, h: 20 }; }
 
-  update(dt: number, time: number, s: { cabin: RGB; minutes: number; kmh: number; weather: number; volume: number; lampOn: boolean; still: boolean }) {
+  update(dt: number, time: number, s: { cabin: RGB; minutes: number; kmh: number; weather: number; volume: number; lampOn: boolean; still: boolean; along: number; sweep: number }) {
     this.lamp += ((s.lampOn ? 1 : 0) - this.lamp) * (1 - Math.exp(-dt * 14));
-    const glow = this.lamp * (0.97 + 0.03 * Math.sin(time * 2.1) * Math.sin(time * 5.3)), c = s.cabin;
+    const glow = this.lamp * (0.97 + 0.03 * Math.sin(time * 2.1) * Math.sin(time * 5.3)), w = s.sweep * 0.3, c: RGB = [s.cabin[0] + w, s.cabin[1] + w * 0.68, s.cabin[2] + w * 0.36];
     const tint = (k: number) => {
       const m = (v: number, w: number) => Math.round(clamp(v + w * k * glow) * 255);
       return (m(c[0], 1.1) << 16) | (m(c[1], 0.78) << 8) | m(c[2], 0.46);
@@ -324,6 +341,8 @@ export class Cabin {
     this.cordC.children.forEach((n) => ((n as Sprite).tint = tint(this.lampAt(this.L.cord.x, 90) + 0.1)));
     this.tag.tint = tint(0.75);
 
+    if (this.route && this.L.route) { this.route.sprite.tint = tint(this.lampAt(this.L.route.x + 60, this.L.route.y) + 0.15); this.route.set(Math.round(s.along * (this.L.route.w - 15))); }
+    this.litAtLedge = clamp(Math.max(...c) * 0.85 + this.lampAt(this.L.stub.x, this.L.stub.y) * glow * 0.75);
     this.clock.set(Math.floor(s.minutes));
     this.speed.set(Math.round(s.kmh * 2) / 2);
     this.needle += (s.weather - this.needle) * (1 - Math.exp(-dt * 0.9)); this.glass.set(Math.round(this.needle * 16) / 16);
@@ -339,7 +358,7 @@ export class Cabin {
     Object.assign(this.steam.u, { uTime: time % 4096, uAmt: 0.2 + 0.3 * this.lamp });
   }
   destroy() {
-    for (const g of [this.clock, this.speed, this.glass, this.volume]) g.sprite.texture.destroy(true);
+    for (const g of [this.clock, this.speed, this.glass, this.volume, ...(this.route ? [this.route] : [])]) g.sprite.texture.destroy(true);
     this.root.destroy({ children: true }); this.textures.forEach((t) => t.destroy(true));
   }
 }

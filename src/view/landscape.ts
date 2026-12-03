@@ -1,7 +1,8 @@
 import { Container, RenderTexture, type Renderer } from 'pixi.js';
-import type { LineSpec, WeatherMix } from '../core/content';
+import type { LineSpec, StationSpec, WeatherMix } from '../core/content';
 import type { SkyState } from '../core/clock';
 import { paintLayer } from '../art/scenery';
+import { STATION, paintStation, type StationArt } from '../art/station';
 import { clamp, hex, mod, type RGB } from '../core/util';
 import { Quad, f, v2, v3 } from './quad';
 
@@ -48,9 +49,9 @@ void main(){
 
 const LAYER = `
 uniform sampler2D uTex; uniform vec2 uTexSize; uniform float uScroll,uHazeAmt,uLights,uSnow,uTime,uWet;
-uniform vec3 uR0,uR1,uR2,uR3,uAmb,uHaze,uSnowCol;
+uniform vec3 uR0,uR1,uR2,uR3,uAmb,uHaze,uSnowCol; uniform vec2 uGap;
 void main(){
-  vec2 p=floor(vUV*uSize); float x=mod(p.x+floor(uScroll),uTexSize.x);
+  vec2 p=floor(vUV*uSize); if(p.x>uGap.x&&p.x<uGap.y) discard; float x=mod(p.x+floor(uScroll),uTexSize.x);
   vec4 k=texelFetch(uTex,ivec2(int(x),int(min(p.y,uTexSize.y-1.))),0);
   if(k.a<.5) discard;
   float s=k.r*3.; vec3 c=s<1.?mix(uR0,uR1,s):s<2.?mix(uR1,uR2,s-1.):mix(uR2,uR3,s-2.);
@@ -63,6 +64,27 @@ void main(){
   c=mix(c,uHaze,clamp(uHazeAmt*(.78+.34*low),0.,1.));
   float tw=.88+.12*sin(uTime*1.3+x*.7);
   c=mix(c,vec3(1.,.74,.36)*(1.-uHazeAmt*.25),step(.04,k.g)*k.g*clamp(uLights*1.3,0.,1.)*tw);
+  finalColor=vec4(c,1.);
+}`;
+
+const PLATFORM = `
+uniform sampler2D uTex; uniform vec2 uTexSize,uMaster; uniform float uLeft,uW,uLights,uSnow,uWet,uFog,uSignal,uFrom,uLamp,uTrain;
+uniform vec3 uR0,uR1,uR2,uR3,uAmb,uHaze,uSnowCol;
+void main(){
+  vec2 p=floor(vUV*uSize); vec2 q=vec2(p.x-uLeft,p.y); if(q.x<0.||q.x>=uW) discard;
+  vec4 k=texelFetch(uTex,ivec2(q),0);
+  vec2 m=q-uMaster; if(uMaster.x>0.&&m.x>=0.&&m.x<${STATION.masterW}.&&m.y>=0.&&m.y<${STATION.masterH}.){
+    vec4 g=texelFetch(uTex,ivec2(uW+m.x+uSignal*${STATION.masterW}.,m.y),0); if(g.a>.5) k=vec4(g.r,max(g.g,k.g*.8),g.b,1.); }
+  if(k.a<.2) discard;
+  if(k.a<.8){ finalColor=vec4(vec3(1.,.62,.27)*k.g*uLights*(.75+.9*uFog),0.); return; }
+  float s=k.r*3.; vec3 c=s<1.?mix(uR0,uR1,s):s<2.?mix(uR1,uR2,s-1.):mix(uR2,uR3,s-2.);
+  vec3 amb=uAmb; c*=1.-.2*uWet;
+  if(k.b>.02 && uSnow>.02 && k.b+(bayer(q)-.5)*.3>1.2-uSnow){ c=uSnowCol*(.8+.25*k.r); amb=mix(uAmb,vec3(dot(uAmb,vec3(.3,.4,.3))),.34)*1.12; }
+  vec3 paint=c; c*=amb*1.2; c=mix(c,uHaze,.03+.22*uFog);
+  if(k.g>.72) c=mix(c,mix(vec3(1.,.70,.32),vec3(1.,.90,.62),smoothstep(.85,1.,k.g)),uLights);
+  else c+=paint*vec3(1.35,.86,.44)*k.g*1.5*uLights;
+  float y=p.y+uFrom, gy=smoothstep(92.,116.,y), cell=fract((p.x-uSize.x*.5+(y-110.)*.35)/150.+.5);
+  c+=paint*vec3(1.,.6,.26)*floor(gy*smoothstep(.17,.22,cell)*smoothstep(.83,.78,cell)*6.+bayer(p))/6.*uTrain*uLamp*.55;
   finalColor=vec4(c,1.);
 }`;
 
@@ -148,6 +170,8 @@ const arr = (c: RGB) => c as unknown as Float32Array;
 export interface Frame {
   sky: SkyState; hour: number; wx: WeatherMix; odo: number; speed: number; time: number; dt: number;
   settled: number; wet: number; moon: number | null; phase: number; lamp: number;
+  /** The closest station and how many metres ahead it stands. */
+  station: { station: StationSpec; ahead: number }; signal: boolean;
 }
 
 /** Everything on the far side of the glass, composed at one art pixel per texel. */
@@ -159,7 +183,11 @@ export class Landscape {
   readonly horizon: number;
   private sky: Quad; private water: Quad; private field: Quad; private fall: Quad;
   private mists: { q: Quad; speed: number; gain: number }[] = [];
-  private layers: { q: Quad; speed: number; haze: number; far: number; w: number }[] = [];
+  private layers: { q: Quad; speed: number; haze: number; far: number; w: number; near: boolean }[] = [];
+  private platforms = new Map<string, { q: Quad; art: StationArt }>();
+  private platformLayer = new Container();
+  /** Warm light from platform lamps sliding past the window, 0..1. */
+  sweep = 0;
   private driftX = 0; private driftY = 0; private run = 0;
   readonly moonAt = { x: 0, y: 0 };
 
@@ -205,18 +233,38 @@ export class Landscape {
       const r = spec.ramp.map(hex);
       const q = new Quad(w, spec.height, LAYER, {
         uTexSize: { value: new Float32Array([spec.width, spec.height]), type: 'vec2<f32>' }, uScroll: f(), uHazeAmt: f(), uLights: f(), uSnow: f(), uTime: f(), uWet: f(),
-        uR0: v3(r[0]), uR1: v3(r[1]), uR2: v3(r[2]), uR3: v3(r[3]), uAmb: v3(), uHaze: v3(), uSnowCol: v3(fs[3]),
+        uR0: v3(r[0]), uR1: v3(r[1]), uR2: v3(r[2]), uR3: v3(r[3]), uAmb: v3(), uHaze: v3(), uSnowCol: v3(fs[3]), uGap: v2(),
       }, { uTex: paintLayer(spec).source });
+      const near = spec.base > 124;
+      if (near && !this.platformLayer.parent) this.front.addChild(this.platformLayer);
       q.mesh.y = H + spec.base - spec.height;
       (far ? this.back : this.front).addChild(q.mesh);
       if (spec.id === 'range') addMist(this.back, H - 56, 56, 0.15, 0.7);
       if (spec.id === 'lakeside') addMist(this.front, H - 4, 58, 2.4, 0.5);
-      this.layers.push({ q, speed: spec.speed !== undefined ? spec.speed * PX_PER_M : scrollAt(spec.base), haze: spec.haze, far: clamp(1 - spec.base / 150), w: spec.width });
+      this.layers.push({ q, speed: spec.speed !== undefined ? spec.speed * PX_PER_M : scrollAt(spec.base), haze: spec.haze, far: clamp(1 - spec.base / 150), w: spec.width, near });
     }
+    if (!this.platformLayer.parent) this.front.addChild(this.platformLayer);
+    this.snowCol = fs[3];
     this.fall = new Quad(w, h, FALL, {
       uRain: f(), uSnow: f(), uTime: f(), uSlant: f(), uDriftX: f(), uDriftY: f(), uRun: f(), uTint: v3(),
     });
     this.front.addChild(this.fall.mesh);
+  }
+
+  private snowCol: RGB;
+  private platform(spec: StationSpec) {
+    let p = this.platforms.get(spec.id);
+    if (!p) {
+      const art = paintStation(spec), r = spec.ramp.map(hex);
+      const q = new Quad(this.w, STATION.h, PLATFORM, {
+        uTexSize: v2(), uMaster: { value: new Float32Array(art.master ? [art.master.x, art.master.y] : [-99, -99]), type: 'vec2<f32>' }, uLeft: f(), uW: f(art.w), uLights: f(), uSnow: f(), uWet: f(), uFog: f(),
+        uSignal: f(), uFrom: f(STATION.backBelowHorizon - STATION.back), uLamp: f(), uTrain: f(),
+        uR0: v3(r[0]), uR1: v3(r[1]), uR2: v3(r[2]), uR3: v3(r[3]), uAmb: v3(), uHaze: v3(), uSnowCol: v3(this.snowCol),
+      }, { uTex: art.map.texture().source });
+      q.mesh.y = this.horizon + STATION.backBelowHorizon - STATION.back;
+      this.platformLayer.addChild(q.mesh); this.platforms.set(spec.id, (p = { q, art }));
+    }
+    return p;
   }
 
   render(r: Renderer, s: Frame) {
@@ -233,8 +281,20 @@ export class Landscape {
       uCloud: wx.cloud, uFog: wx.fog, uTime: t, uDrift: t * 1.1 + s.odo * 0.012, uPhase: s.phase, uMoonOn: moonOn, uStorm: storm,
     });
     Object.assign(this.water.u, { uMoon: moon, uOff: s.odo, uTime: t, uRain: wx.rain, uFog: wx.fog, uMoonOn: moonOn * (1 - 0.8 * wx.cloud), uPhase: s.phase, uHaze: arr(haze), uAmb: arr(amb), uLow: arr(low) });
-    Object.assign(this.field.u, { uOdo: s.odo % 20000, uSnow: s.settled, uWet: s.wet, uLights: sky.stars, uFog: wx.fog * 0.85, uLamp: 0.5 + 0.5 * s.lamp, uAmb: arr(amb), uHaze: arr(haze), uLow: arr(low) });
+    Object.assign(this.field.u, { uOdo: s.odo % 65536, uSnow: s.settled, uWet: s.wet, uLights: sky.stars, uFog: wx.fog * 0.85, uLamp: 0.5 + 0.5 * s.lamp, uAmb: arr(amb), uHaze: arr(haze), uLow: arr(low) });
+    const gap = [-9, -9]; this.sweep = 0;
+    for (const p of this.platforms.values()) p.q.mesh.visible = false;
+    const off = s.station.ahead * PX_PER_M * (124 / 120);
+    if (Math.abs(off) < 2400) {
+      const { q, art } = this.platform(s.station.station), cx = this.w / 2 + off;
+      const lights = clamp(Math.max(sky.stars * 1.4, sky.lights * 1.3) + 0.5 * wx.fog);
+      q.mesh.visible = cx + art.w / 2 > 0 && cx - art.w / 2 < this.w;
+      Object.assign(q.u, { uLeft: Math.floor(cx - art.anchor), uLights: lights, uSnow: s.settled, uWet: s.wet, uFog: wx.fog, uSignal: s.signal ? 1 : 0, uLamp: 0.5 + 0.5 * s.lamp, uTrain: sky.stars, uAmb: arr(amb), uHaze: arr(haze) });
+      gap[0] = cx - art.extent; gap[1] = cx + art.extent;
+      for (const x of art.lamps) this.sweep += lights * Math.exp(-(((cx + x - this.w / 2) / (this.w * 0.22)) ** 2));
+    }
     for (const l of this.layers) {
+      if (l.near) l.q.u.uGap = new Float32Array(gap);
       const fog = wx.fog * (0.12 + 0.8 * l.far * l.far);
       Object.assign(l.q.u, { uScroll: mod(s.odo * l.speed, l.w), uHazeAmt: 1 - (1 - l.haze) * (1 - fog), uLights: sky.lights * (1 - 0.6 * wx.fog), uSnow: s.settled, uTime: t, uWet: s.wet, uAmb: arr(amb), uHaze: arr(haze) });
     }

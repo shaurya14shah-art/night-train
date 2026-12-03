@@ -14,7 +14,9 @@ export class Controls {
   private tea = this.button('Glass of tea');
   private cord = this.button('Whistle cord');
   readonly plate = Object.assign(document.createElement('div'), { className: 'plate' });
-  readonly tag = Object.assign(document.createElement('div'), { className: 'tag', textContent: 'pull to depart' });
+  readonly tag = Object.assign(document.createElement('div'), { className: 'tag', textContent: '' });
+  /** Where we are bound, engraved under the route strip. */
+  readonly bound = Object.assign(document.createElement('div'), { className: 'bound' });
   private notch: number;
 
   constructor(private host: HTMLElement, private on: Handlers, volume: number) {
@@ -42,7 +44,7 @@ export class Controls {
     c.addEventListener('lostpointercapture', () => pull(false));
     c.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); pull(true); } });
     c.addEventListener('keyup', () => pull(false)); c.addEventListener('blur', () => pull(false));
-    host.append(this.plate, this.tag, this.cord, this.lamp, this.tea, d);
+    host.append(this.plate, this.bound, this.tag, this.cord, this.lamp, this.tea, d);
   }
   private button(label: string) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'spot press'; b.setAttribute('aria-label', label); return b;
@@ -59,6 +61,8 @@ export class Controls {
     put(this.tea, L.tea.x - 12, L.tea.y - 28, 30, 30);
     put(this.cord, L.cord.x - 16, 0, 32, 122);
     put(this.plate, L.plaque.x, L.plaque.y, L.plaque.w, L.plaque.h);
+    this.bound.hidden = !L.route; if (L.route) put(this.bound, L.route.x, L.route.y + 17, L.route.w, 14);
+    this.bound.style.fontSize = `${9.5 * k}px`; if (!L.route) this.bound.style.display = 'none'; else this.bound.style.display = '';
     this.plate.style.fontSize = `${12.5 * k}px`;
     this.tag.style.fontSize = `${8 * k}px`;
     this.host.style.setProperty('--px', `${k}px`);

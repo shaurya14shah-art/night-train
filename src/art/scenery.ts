@@ -55,7 +55,7 @@ const terrain: Generator = (m, p, rng, spec) => {
 };
 
 /** One conifer, branch by branch. Low boughs first so upper ones overlap them. */
-const pine = (m: IndexMap, cx: number, ground: number, H: number, rng: Rng) => {
+export const pine = (m: IndexMap, cx: number, ground: number, H: number, rng: Rng) => {
   const W = H * (0.17 + rng() * 0.06), lean = (rng() - 0.5) * 0.05;
   for (let y = 0; y < H * 0.97; y++) {
     const r = Math.max(0.4, (1 - y / H) * H * 0.018);
@@ -87,7 +87,7 @@ const pine = (m: IndexMap, cx: number, ground: number, H: number, rng: Rng) => {
 };
 
 /** A bare birch: pale stem, dark nicks, a haze of twigs. */
-const birch = (m: IndexMap, cx: number, ground: number, H: number, rng: Rng) => {
+export const birch = (m: IndexMap, cx: number, ground: number, H: number, rng: Rng) => {
   const limb = (x: number, y: number, a: number, len: number, r: number, depth: number) => {
     for (let s = 0; s < len; s++) {
       x += Math.cos(a); y -= Math.sin(a); a += (rng() - 0.5) * 0.1;

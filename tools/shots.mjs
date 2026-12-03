@@ -17,10 +17,13 @@ for (const s of all) {
   p.on('pageerror', (e) => console.log(s, 'PAGEERROR', e.message));
   await p.goto(`http://localhost:5420/?hour=${hour}&weather=${weather}`);
   await p.waitForSelector('#app.ready', { timeout: 20000 }).catch(() => console.log(s, 'not ready'));
-  if (!stopped) await p.evaluate((o) => { const t = window.nt.train; t.moving = true; t.speed = 19; t.odo = +o; document.querySelector('[aria-label="Whistle cord"]').dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); document.querySelector('[aria-label="Whistle cord"]').dispatchEvent(new KeyboardEvent('keyup', { key: ' ' })); }, odo);
-  await p.waitForTimeout(5000);
+  // 'stopped' is a station index to stand at, or 'album' to open the book; otherwise we are somewhere out on the line.
+  if (!stopped) await p.evaluate((o) => { const { train: t, ride: r } = window.nt; r.running = true; r.dwell = null; r.metres = 2000; t.speed = 19; t.odo = +o; }, odo);
+  else if (stopped === 'album') await p.evaluate(() => { const { save, ride } = window.nt, n = Date.now(); save.patch({ unstamped: null, stubs: Object.fromEntries(ride.stations.slice(0, 3).map((s, i) => [s.id, { first: n - i * 4e6, last: n, count: i + 1 }])) }); document.querySelector('[aria-label="Stub album"]').click(); });
+  else await p.evaluate((i) => { const { ride: r, train: t } = window.nt; r.at = i - 1; r.dir = 1; r.metres = 0; r.metres = r.legMetres - 12; r.running = true; t.speed = 2; }, +stopped);
+  await p.waitForTimeout(stopped && stopped !== 'album' ? 14000 : 5000);
   const fps = await p.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 1000 ? requestAnimationFrame(f) : r(n); }; f(); }));
-  await p.screenshot({ path: `shots/${hour}-${weather}-${w}-${odo}.png` });
+  await p.screenshot({ path: `shots/${hour}-${weather}-${w}-${odo}${stopped ? '-' + stopped : ''}.png` });
   console.log(s, 'fps', fps, await p.evaluate(() => [window.nt.train.kmh.toFixed(0), window.nt.glass.count]));
   await p.close();
 }

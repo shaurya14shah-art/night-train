@@ -191,3 +191,34 @@ save("piano-evening", x * ends, 0.85)
 p = os.path.join(OUT, "piano-evening")
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", p + ".wav", "-b:a", "96k", p + ".mp3"], check=True)
 os.remove(p + ".wav")
+
+
+# ---------- stations and paper (kept last so earlier sounds never change) ----------
+tt = t(0.5)
+thump = np.sin(2 * np.pi * (58 * tt + 1.6 * (1 - np.exp(-tt * 60)))) * np.exp(-tt * 16)
+thump += band(rng.standard_normal(len(tt)) * np.exp(-tt * 55), 90, 900) * 2.2
+tail = tick([210, 520], 60, 0.1, 0.6, 1600); o = int(0.11 * SR); thump[o: o + len(tail)] += tail * 0.16
+save("stamp", verb(thump, 0.25, 1500, 0.2, 0.003), 0.85)
+
+
+def rustle(sec, hits, hi, seed):
+    r = np.random.default_rng(seed); k = t(sec)
+    env = sum(np.exp(-((k - a) / w) ** 2) * g for a, w, g in hits)
+    grain = np.repeat(r.uniform(0.25, 1, len(k) // 90 + 1), 90)[: len(k)]
+    return band(r.standard_normal(len(k)) * env * grain, 700, hi, 1)
+
+
+save("paper", rustle(0.45, [(0.12, 0.06, 1), (0.28, 0.05, 0.45)], 5200, 3), 0.4)
+save("page", rustle(0.8, [(0.12, 0.07, 0.6), (0.34, 0.13, 1), (0.56, 0.03, 1.3)], 4200, 5), 0.45)
+tt = t(2.6)
+bell = sum(a * np.sin(2 * np.pi * f * tt) * np.exp(-tt * d) for f, a, d in
+           [(523, .8, 1.5), (1046, 1, 2.2), (1254, .6, 2.8), (1568, .5, 3.6), (2093, .5, 4.4), (2790, .25, 7)])
+two = np.zeros(len(tt) + int(0.62 * SR)); two[: len(tt)] += bell; two[-len(tt):] += bell * 0.8
+save("bell", verb(band(two, 200, 3200, 1), 2.4, 2200, 0.6, 0.03), 0.5)
+tt = t(7.0)
+sq = sum(np.sin(2 * np.pi * np.cumsum(f * (1 - 0.05 * tt / 7) * (1 + .002 * np.sin(2 * np.pi * r * tt))) / SR) * a for f, r, a in
+         [(742, 5.1, 1), (1118, 6.3, .5), (1487, 4.2, .3)])
+sq = sq * (0.5 + 0.5 * np.sin(2 * np.pi * 0.9 * tt) ** 2) * 0.35 + band(rng.standard_normal(len(tt)), 300, 1400, 1) * 0.8
+save("brakes", verb(band(sq * np.sin(np.pi * np.clip(tt / 7, 0, 1)) ** 1.5, 150, 1500, 1), 1.2, 1300, 0.4), 0.4)
+tt = t(2.0)
+save("hiss", band(rng.standard_normal(len(tt)), 700, 4200, 1) * np.clip(tt / 0.03, 0, 1) * np.exp(-tt * 2.3) * np.clip((2 - tt) / 0.3, 0, 1), 0.4)

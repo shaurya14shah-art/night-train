@@ -22,6 +22,19 @@ export class IndexMap {
     const i = (y * this.w + x) * 4, d = this.data;
     d[i] = s * 255; d[i + 1] = light * 255; d[i + 2] = snow * 255; d[i + 3] = 255;
   }
+  /** Pour lamplight over what is already painted; where there is nothing, leave a halo in the air. */
+  light(x0: number, y0: number, rx: number, ry: number, amount: number, air = true) {
+    for (let y = Math.floor(y0 - ry); y <= y0 + ry; y++) for (let x = Math.floor(x0 - rx); x <= x0 + rx; x++) {
+      if (x < 0 || y < 0 || x >= this.w || y >= this.h) continue;
+      const r = Math.hypot((x - x0) / rx, (y - y0) / ry); if (r >= 1) continue;
+      const i = (y * this.w + x) * 4, d = this.data, solid = d[i + 3] > 200;
+      if ((!solid && !air) || (solid && d[i + 1] > 180)) continue;
+      const add = Math.floor((1 - r) ** 2 * amount * (solid ? 1 : 0.5) * 14 + bayer(x, y)) / 14;
+      if (add <= 0) continue;
+      d[i + 1] = Math.min(170, d[i + 1] + add * 170);
+      if (!solid) d[i + 3] = 128;
+    }
+  }
   texture() {
     return new Texture({
       source: new BufferImageSource({

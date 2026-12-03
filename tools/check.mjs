@@ -30,7 +30,7 @@ const kmh = await p.evaluate(() => nt.train.kmh); ok('pulling the cord departs, 
 ok('paper tag is gone', await p.evaluate(() => document.querySelector('.tag').style.opacity === '0'));
 ok('audio clock running', await p.evaluate(() => Howler.ctx.state === 'running'));
 for (const v of [10, 20]) {
-  await p.evaluate((v) => { nt.train.line.cruise.min = nt.train.line.cruise.max = v * 3.6; nt.train.speed = v; }, v); await p.waitForTimeout(300);
+  await p.evaluate((v) => { nt.train.line.cruise.min = nt.train.line.cruise.max = v * 3.6; nt.train.speed = v; nt.ride.metres = 1500; }, v); await p.waitForTimeout(300);
   await p.evaluate(() => (window.__clacks.length = 0)); await p.waitForTimeout(6000);
   const n = await p.evaluate(() => window.__clacks.length), want = (6 * v / 18.3) * 4;
   ok(`clacks match ${v} m/s`, Math.abs(n - want) <= 3, `${n} heard, ${want.toFixed(1)} expected`);
@@ -46,10 +46,35 @@ ok('volume reaches Howler', Math.abs((await p.evaluate(() => Howler.volume())) -
 await p.mouse.click(...mid(await box('Cabin lamp'))); await p.waitForTimeout(500); await p.screenshot({ path: 'shots/lamp-off@2x.png' });
 const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('night-train'))); ok('saved', saved.lamp === false && Math.round(saved.volume * 100) === v1 - 1, JSON.stringify(saved));
 
-await p.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; window.__clacks.length = 0; });
+const before = await p.evaluate(() => nt.ride.metres);
+await p.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; window.__clacks.length = 0; nt.ride.metres = 1500; });
 const o1 = await odo(); await p.waitForTimeout(5000); const o2 = await odo(), n = await p.evaluate(() => window.__clacks.length);
 ok('keeps travelling and clacking while hidden', o2 - o1 > 85 && n > 16, `${(o2 - o1).toFixed(0)} m, ${n} clacks`);
 await p.reload(); await p.waitForSelector('#app.ready'); ok('settings survive a reload', +(await dial.inputValue()) === v1 - 1);
+const back = await p.evaluate(() => ({ m: nt.ride.metres, run: nt.ride.running, tag: document.querySelector('.tag').textContent }));
+ok('mid-leg position survives a reload', back.m > 1500 && !back.run && back.tag === 'carry on', JSON.stringify({ before: Math.round(before), ...back }));
+
+// ---- the whole line, legs shortened to a minute ----
+await p.evaluate(() => { nt.save.patch = () => {}; localStorage.clear(); });   // the page saves as it closes, so stop that first await p.goto('about:blank');
+await p.goto('http://localhost:5420/?hour=21&weather=clear&leg=1'); await p.waitForSelector('#app.ready'); await p.waitForTimeout(1200);
+ok('a first stub is waiting at Mossgate', (await p.locator('.stub.live .name').textContent()) === 'Mossgate');
+await p.getByLabel('Hand stamp').click(); await p.waitForTimeout(1000); ok('the stamp inks it', await p.locator('.stub.live.stamped').count() === 1);
+await p.screenshot({ path: 'shots/stamped.png' });
+await p.waitForTimeout(3800); ok('then it goes into the album', await p.locator('.stub.live').count() === 0);
+await p.mouse.click(...mid(await box('Whistle cord')));
+const t0 = Date.now(); await p.waitForFunction(() => nt.ride.at === 1, null, { timeout: 90000 }); const secs = (Date.now() - t0) / 1000;
+ok('a one-minute leg takes about a minute', secs > 48 && secs < 72, secs.toFixed(0) + 's');
+ok('stops dead at the platform', await p.evaluate(() => nt.train.speed === 0 && nt.ride.metres === 0 && Math.abs(nt.ride.nearest.ahead) < 0.01));
+await p.waitForTimeout(1200); await p.keyboard.press('Tab'); await p.getByRole('button', { name: 'Stub album' }).click();
+ok('album opens', await p.locator('dialog[open]').count() === 1 && (await p.locator('.album .head').textContent()) === 'Pine Valley, 2 of 4', await p.locator('.album .head').textContent());
+await p.keyboard.press('Escape'); ok('Escape closes it', await p.locator('dialog[open]').count() === 0);
+await p.getByRole('button', { name: 'Stub album' }).click(); await p.mouse.click(8, 8); ok('clicking away closes it', await p.locator('dialog[open]').count() === 0);
+const sim = await p.evaluate(() => { const r = nt.ride, seen = []; for (let i = 0; i < 4000 && seen.length < 6; i++) { const a = r.at, d = r.dir; r.advance(1, performance.now() / 1000 + i); if (r.at !== a) seen.push(r.here.id); } return { seen, stubs: nt.save.data.stubs }; });
+ok('leaves by itself, turns round at the end, and comes back', sim.seen.join() === 'resin-mill,highlonely,resin-mill,saint-alder,mossgate,saint-alder', sim.seen.join(' '));
+ok('every pass is tallied', sim.stubs['resin-mill'].count === 2 && sim.stubs['saint-alder'].count === 3);
+await p.goto('http://localhost:5420/?hour=21&weather=clear'); await p.waitForSelector('#app.ready');
+const legs = await p.evaluate(() => { const r = nt.ride, out = []; r.at = 0; r.dir = 1; r.metres = 0; r.running = true; let s = 0, n = 0; while (out.length < 3 && n++ < 8000) { const a = r.at; r.advance(0.5, n / 2); s += r.running ? 0.5 : 0; if (r.at !== a) { out.push(+(s / 60).toFixed(1)); s = 0; } } return out; });
+ok('real legs last 5 to 20 minutes', legs.length === 3 && legs.every((m) => m >= 5 && m <= 20), legs.join(', ') + ' min');
 await p.setViewportSize({ width: 1000, height: 640 }); await p.waitForTimeout(600);
 const fps = await p.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 1000 ? requestAnimationFrame(f) : r(n); }; f(); })); ok('smooth after resize @2x', fps > 50, fps + ' fps');
 ok('no console errors', !errs.length, errs.slice(0, 3).join(' | '));
