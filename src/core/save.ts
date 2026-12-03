@@ -28,13 +28,17 @@ export interface SaveData {
   quests: Record<string, QuestRecord>;
   /** Things people have given you, for the cabin. */
   gifts: string[];
+  /** Where each thing stands in the cabin (bottom centre; on a wall, its middle), and which lights are off. */
+  decor: Record<string, { x: number; y: number; on: string }>; dark: string[];
+  /** How many things you had when you last looked in. */
+  looked: number; station: string;
   aboard: Seat[];
   people: Record<string, Person>;
   /** A stub lying on the ledge, still waiting for its stamp. */
   unstamped: string | null;
 }
 const KEY = 'night-train';
-const defaults: SaveData = { v: 1, volume: 0.6, lamp: true, ride: null, explored: {}, stubs: {}, journal: {}, glims: 6, owned: [], worn: {}, charms: [], run: null, wins: 0, best: 0, stock: [], tip: false, quests: {}, gifts: [], aboard: [], people: {}, unstamped: null };
+const defaults: SaveData = { v: 1, volume: 0.6, lamp: true, ride: null, explored: {}, stubs: {}, journal: {}, glims: 6, owned: [], worn: {}, charms: [], run: null, wins: 0, best: 0, stock: [], tip: false, quests: {}, gifts: [], decor: {}, dark: [], looked: 0, station: 'evening', aboard: [], people: {}, unstamped: null };
 
 const read = (): SaveData => {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { ...defaults }; }

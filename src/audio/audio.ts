@@ -1,15 +1,18 @@
 import { Howl, Howler } from 'howler';
 import { AXLES, RAIL, type Train } from '../core/train';
+import { content } from '../core/content';
+import { save } from '../core/save';
 import { clamp } from '../core/util';
 
 const url = (n: string) => `${import.meta.env.BASE_URL}audio/${n}`;
-const FX = ['horn', 'horn-far', 'dial', 'switch', 'cord', 'clink', 'stamp', 'paper', 'page', 'bell', 'brakes', 'hiss', 'lever', 'ratchet', 'points', 'pencil', 'glass', 'punch', 'door', 'knock', 'coin', 'deal'] as const;
+const FX = ['horn', 'horn-far', 'dial', 'switch', 'cord', 'clink', 'stamp', 'paper', 'page', 'bell', 'brakes', 'hiss', 'lever', 'ratchet', 'points', 'pencil', 'glass', 'punch', 'door', 'knock', 'coin', 'deal', 'cuckoo'] as const;
 type Fx = (typeof FX)[number];
 
 /** Howler plays the beds and the touches; wheel clacks are placed on the Web Audio clock so they never drift. */
 export class Sound {
   private fx = {} as Record<Fx, Howl>;
-  private beds: Record<'rumble' | 'rain' | 'wind' | 'piano', Howl>;
+  private beds: Record<'rumble' | 'rain' | 'wind', Howl>;
+  private music: Howl | null = null; private tuned = '';
   private clacks: AudioBuffer[] = [];
   private scheduledTo = 0;
   private nextHorn = 150 + Math.random() * 200;
@@ -18,7 +21,7 @@ export class Sound {
   constructor() {
     for (const n of FX) this.fx[n] = new Howl({ src: [url(`${n}.wav`)] });
     const bed = (src: string) => new Howl({ src: [url(src)], loop: true, volume: 0 });
-    this.beds = { rumble: bed('rumble.wav'), rain: bed('rain.wav'), wind: bed('wind.wav'), piano: bed('piano-evening.mp3') };
+    this.beds = { rumble: bed('rumble.wav'), rain: bed('rain.wav'), wind: bed('wind.wav') };
     Howler.autoSuspend = false;                        // keep running behind other windows
   }
 
@@ -27,10 +30,17 @@ export class Sound {
     if (this.awake) return;
     this.awake = true;
     Object.values(this.beds).forEach((b) => b.play());
-    this.beds.piano.fade(0, 0.5, 9000);
+    this.tune(save.data.station, 9000);
     await Howler.ctx?.resume();
     this.clacks = await Promise.all(['a', 'b'].map(async (v) => Howler.ctx.decodeAudioData(await (await fetch(url(`clack-${v}.wav`))).arrayBuffer())));
   }
+  /** Turn the radio: whatever was playing fades under the new station. */
+  tune(id: string, ms = 1800) {
+    const s = content.radio.find((x) => x.id === id) ?? content.radio[0]; if (!this.awake || s.id === this.tuned) return;
+    this.tuned = s.id; const old = this.music; if (old) { old.fade(old.volume(), 0, 900); setTimeout(() => old.unload(), 1000); } this.music = null;
+    if (!s.track) return; const m = (this.music = new Howl({ src: [url(s.track)], loop: true, volume: 0 })); m.play(); m.fade(0, s.volume, ms);
+  }
+  get station() { return this.tuned; }
   /** For things that happen by themselves: stays silent, rather than queueing up, until the sound is on. */
   cue(n: Fx, volume = 1, rate = 1) { if (this.awake) this.play(n, volume, rate); }
   play(n: Fx, volume = 1, rate = 1) { const h = this.fx[n]; const id = h.play(); h.volume(volume, id); h.rate(rate, id); }

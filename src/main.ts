@@ -23,6 +23,7 @@ import { Glass } from './view/glass';
 import { Landscape } from './view/landscape';
 import { Journal } from './view/journal';
 import { Lever } from './view/lever';
+import { Quarters } from './view/quarters';
 import { MapSheet } from './view/map';
 import { Stubs } from './view/stubs';
 
@@ -45,14 +46,14 @@ let settled = wx.snow, wet = wx.rain, volume = save.data.volume;
 const ride = new Ride(line, train, {
   arrive: (s) => {
     fares += earn(content.market.earn[save.data.stubs[s.id] ? 'again' : 'stub']); recordStub(s.id); restock();
-    const { off, on } = callAt(s.id); alighted.push(...off); news.push(...questsAt(s.id)); if (on.length || off.length || news.some((n) => n.kind === 'met')) doors = true;
+    const { off, on, left: given } = callAt(s.id); Object.assign(gifts, given); alighted.push(...off); news.push(...questsAt(s.id)); if (on.length || off.length || news.some((n) => n.kind === 'met')) doors = true;
     arrived = s;
   },
   depart: (byHand) => { left = { byHand }; const off = settle(); if (off.length) { alighted.push(...off); doors = true; } },
   picked: (side) => { thrown = side; },
   points: () => { crossed = true; },
 });
-const stops = content.stations.get(line.id)!, alighted: Seat[] = [], news: QuestNews[] = []; let doors = false, fares = 0;
+const stops = content.stations.get(line.id)!, alighted: Seat[] = [], news: QuestNews[] = [], gifts: Record<string, string> = {}; let doors = false, fares = 0;
 if (ride.atPlatform && ride.here && !Object.keys(save.data.people).length && !save.data.aboard.length) callAt(ride.here.id);      // somebody is waiting on your very first night
 if (ride.atPlatform && ride.here && new URLSearchParams(location.search).has('quest')) questsAt(ride.here.id);
 train.odo = content.map.tracks.indexOf(ride.track) * 7919 + ride.metres;               // each place along the line keeps its own view
@@ -63,10 +64,10 @@ if (!save.data.ride) { if (ride.here) recordStub(ride.here.id); ride.store(); }
 function ceremony() {
   if (left) { if (stubs.waiting) void stubs.press(); if (!left.byHand) { sound.cue('horn', 0.28); } sound.cue('hiss', 0.35); called = braked = false; left = null; }
   if (arrived) { sound.cue('hiss', 0.5); sound.cue('bell', 0.4); stubs.offer(arrived); arrived = null; ride.store(); }
-  if (doors) { doors = false; sound.cue('door', 0.5); rooms.farewell(alighted.splice(0).slice(-1)); }
+  if (doors) { doors = false; sound.cue('door', 0.5); const all = alighted.splice(0); rooms.farewell((all.filter((s) => gifts[s.id]).length ? all.filter((s) => gifts[s.id]) : all).slice(-1), gifts); for (const g of Object.keys(gifts)) delete gifts[g]; }
   if (fares) { den.toss(fares, cabin.L.stub.x * k, (cabin.L.stub.y - 64) * k); fares = 0; }
   for (const n of news.splice(0)) { if (n.kind === 'found' && finished(n.quest)) fares += earn(content.market.earn.quest); if (n.kind === 'found') sound.cue('pencil', 0.35); rooms.call(n.quest.passenger, n.slip); }
-  rooms.refresh();
+  rooms.refresh(); quarters.refresh();
   if (thrown) { sound.cue('lever', 0.9, 0.97 + Math.random() * 0.06); cabin.jolt(1); thrown = null; }
   if (crossed) { sound.cue('points', 0.6); cabin.jolt(1); called = braked = false; crossed = false; }
   if (ride.running && world.node(ride.to).kind === 'fork') {
@@ -97,7 +98,7 @@ function build() {
   glass.quad.mesh.position.set(L.win.x, L.win.y);
   stage = new Container(); stage.scale.set(k);
   stage.addChild(glass.quad.mesh, cabin.root);
-  controls.place(L, k); stubs.place(L, k); lever.place(L, k); map.place(L, k); journal.place(L, k); rooms.place(L, k); den.place(L, k);
+  controls.place(L, k); stubs.place(L, k); lever.place(L, k); map.place(L, k); journal.place(L, k); rooms.place(L, k); den.place(L, k); quarters.place(L, k);
   Object.assign(pane.style, { left: `${L.win.x * k}px`, top: `${L.win.y * k}px`, width: `${L.win.w * k}px`, height: `${L.win.h * k}px` });
   glass.settle(wx.rain, wx.snow, wx.fog, train.speed);
 }
@@ -131,6 +132,11 @@ const den = new Den(host, {
   knock: () => { void sound.wake(); sound.play('knock', 0.6); }, coin: () => sound.cue('coin', 0.45, 0.96 + Math.random() * 0.1), deal: () => sound.play('deal', 0.5), clack: (n) => sound.play('ratchet', 0.6, n),
   horn: () => sound.play('horn', 0.12, 1.25), bell: () => sound.play('bell', 0.35, 1.1), stamp: () => sound.play('stamp', 0.5, 1.15), paper: () => sound.play('paper', 0.4),
 }, () => build());
+
+const quarters = new Quarters(host, {
+  door: () => { void sound.wake(); sound.play('door', 0.45); }, set: () => sound.play('stamp', 0.3, 1.5), lift: () => sound.play('paper', 0.4, 1.2), back: () => sound.play('switch', 0.4, 0.85), bell: () => sound.play('bell', 0.4, 1.7),
+  cuckoo: () => sound.play('cuckoo', 0.6), click: () => sound.play('switch', 0.7), dial: () => sound.play('dial', 0.6), tune: (id) => sound.tune(id),
+});
 
 // ---------- looking out ----------
 const spotter = new Spotter(ride), pane = document.createElement('button');
@@ -191,4 +197,4 @@ function frame(now: number) {
 let drawn = 0;
 requestAnimationFrame((n) => { last = n; frame(n); host.classList.add('ready'); });
 
-if (import.meta.env.DEV) Object.assign(window, { nt: { den, restock, questsAt, settle, callAt, rooms, tidy, world, ride, spotter, content, get land() { return land; }, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });
+if (import.meta.env.DEV) Object.assign(window, { nt: { quarters, den, restock, questsAt, settle, callAt, rooms, tidy, world, ride, spotter, content, get land() { return land; }, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });

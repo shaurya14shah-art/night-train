@@ -6,6 +6,8 @@ import passengers from '../../content/passengers.json';
 import chat from '../../content/chat.json';
 import quests from '../../content/quests.json';
 import market from '../../content/market.json';
+import decor from '../../content/decor.json';
+import radio from '../../content/radio.json';
 import type { GameData } from './smallhours';
 import type { Look } from '../art/portrait';
 
@@ -61,6 +63,12 @@ export interface MarketSpec extends GameData {
   goods: GoodSpec[]; earn: { ticket: number; stub: number; sighting: Record<string, number>; again: number; quest: number };
   moth: { name: string; look: Look; rules: string } & Record<'hello' | 'good' | 'clear' | 'bust' | 'win' | 'buy' | 'poor', string[]>;
 }
+export type Surface = 'shelf' | 'ledge' | 'wall' | 'floor';
+export interface DecorSpec {
+  id: string; name: string; text: string; from: string; price?: number; on: Surface[]; does?: 'radio' | 'light' | 'bell' | 'clock';
+  art: string[]; ink: Record<string, string>;
+}
+export interface StationSignal { id: string; name: string; track: string; volume: number }
 export interface MapNode extends Partial<PlaceSpec> { id: string; kind: 'station' | 'fork'; x: number; y: number; label: 'w' | 'e' }
 export interface TrackSpec { id: string; line: string; a: string; b: string; minutes: number; path: [number, number][] }
 export interface MapSpec {
@@ -81,6 +89,8 @@ export const content = {
   lines: new Map(Object.values(lineFiles).map((l) => [l.id, l])),
   map: map as unknown as MapSpec,
   passengers: passengers.passengers as unknown as PassengerSpec[],
+  decor: decor.items as unknown as DecorSpec[],
+  radio: radio.stations as StationSignal[],
   market: market as unknown as MarketSpec,
   quests: quests.quests as unknown as QuestSpec[],
   chat: chat as { url: string; model: string; keepAlive: string; setting: string },

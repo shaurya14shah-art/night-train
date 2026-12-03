@@ -110,9 +110,9 @@ export class Compartments {
     });
   }
   /** Somebody has got down. If you were talking, they say goodbye to your face; if not, through the hatch. */
-  farewell(seats: Seat[]) {
+  farewell(seats: Seat[], left: Record<string, string> = {}) {
     for (const s of seats) {
-      const p = passenger(s.id); this.sessions.delete(s.id); if (!p) continue; const bye = fill(p.bye, s, '');
+      const p = passenger(s.id); this.sessions.delete(s.id); if (!p) continue; const bye = left[s.id] ? "I've left a little something in your compartment." : fill(p.bye, s, '');
       if (this.dlg.open && this.seat?.id === s.id) { this.stop.abort(); this.gone = true; this.mine.textContent = ''; this.utter(bye); this.replies.replaceChildren(); this.form.hidden = true; this.ticket.disabled = true; }
       else this.hatch(p, bye);
     }

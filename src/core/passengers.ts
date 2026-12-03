@@ -13,9 +13,13 @@ export const person = (id: string): Person => save.data.people[id] ?? { rides: 0
 const keep = (id: string, p: Partial<Person>) => save.patch({ people: { ...save.data.people, [id]: { ...person(id), ...p } } });
 
 /** Let people off and on at a station. Returns who did what. */
-export function callAt(station: string, rand = Math.random): { off: Seat[]; on: Seat[] } {
+export function callAt(station: string, rand = Math.random): { off: Seat[]; on: Seat[]; left: Record<string, string> } {
   const now = Date.now(), off = save.data.aboard.filter((s) => s.to === station), stay = save.data.aboard.filter((s) => s.to !== station && byId.has(s.id));
-  for (const s of off) { const p = person(s.id); keep(s.id, { rides: p.rides + 1, last: now, lastTo: station }); }
+  const left: Record<string, string> = {};
+  for (const s of off) {
+    const p = person(s.id), gift = content.decor.find((d) => d.from === s.id && !save.data.gifts.includes(d.id));
+    if (gift && s.punched && (p.rides > 0 || rand() < 0.4)) { left[s.id] = gift.id; save.patch({ gifts: [...save.data.gifts, gift.id] }); }       // sometimes at once, certainly by the second ride
+    keep(s.id, { rides: p.rides + 1, last: now, lastTo: station }); }
   const first = !Object.keys(save.data.people).length && !save.data.aboard.length;
   const r = rand(), want = first ? 1 : r < 0.18 ? 0 : r < 0.58 ? 1 : r < 0.88 ? 2 : 3, on: Seat[] = [];
   const gone = new Set([...stay, ...off].map((s) => s.id));
@@ -28,7 +32,7 @@ export function callAt(station: string, rand = Math.random): { off: Seat[]; on: 
     if (!person(p.id).met) keep(p.id, { met: now });
   }
   save.patch({ aboard: [...stay, ...on] });
-  return { off, on };
+  return { off, on, left };
 }
 
 export function punch(id: string) { save.patch({ aboard: save.data.aboard.map((s) => (s.id === id ? { ...s, punched: true } : s)) }); }

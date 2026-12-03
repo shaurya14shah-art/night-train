@@ -11,6 +11,8 @@ export interface Layout {
   stub: { x: number; y: number }; stamp: { x: number; y: number }; album: { x: number; y: number };
   /** The compartment call board, up beside the name plate. */
   call: { x: number; y: number };
+  /** The key to your own compartment, on its hook. */
+  key: { x: number; y: number };
   /** The sliding hatch through to the baggage car. */
   hatch: { x: number; y: number };
   /** The field journal, lying on the album. */
@@ -32,6 +34,7 @@ export function layoutFor(W: number, H: number): Layout {
     lamp: { x: win.x + (tight ? 64 : 92), y: ledge + 5 }, tea: { x: win.x + (tight ? 112 : 152), y: ledge + 7 },
     cord: { x: win.x + win.w - (tight ? 62 : 92), y: 0 },
     stub: { x: Math.round(W / 2), y: ledge + 12 }, stamp: { x: Math.round(W / 2) + 70, y: ledge + 10 }, album: { x: Math.round(W / 2) + (tight ? 118 : 128), y: ledge + 10 },
+    key: tight ? { x: win.x + 4, y: win.y + 8 } : { x: Math.round((side + 106 + W / 2 - 62) / 2) - 20, y: 4 },
     hatch: { x: tight ? W - 58 : Math.round((W / 2 + 62 + win.x + win.w - 92) / 2) - 23, y: 5 },
     call: { x: tight ? 3 : side, y: 3 },
     journal: { x: Math.round(W / 2) + (tight ? 116 : 126), y: ledge - 4 },

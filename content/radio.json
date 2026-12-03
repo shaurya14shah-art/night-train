@@ -1,0 +1,9 @@
+{
+  "_note": "What the cabin radio can find. 'track' is a file in public/audio; leave it empty for silence.",
+  "stations": [
+    { "id": "evening", "name": "Evening piano", "track": "piano-evening.mp3", "volume": 0.5 },
+    { "id": "musicbox", "name": "Saint Alder music box", "track": "radio-musicbox.mp3", "volume": 0.4 },
+    { "id": "cello", "name": "Something slow", "track": "radio-cello.mp3", "volume": 0.46 },
+    { "id": "off", "name": "Just the rails", "track": "", "volume": 0 }
+  ]
+}

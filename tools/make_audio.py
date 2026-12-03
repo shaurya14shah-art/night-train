@@ -257,3 +257,52 @@ save("knock", verb(kn, 0.3, 1400, 0.22, 0.004), 0.6)
 tt = t(0.55); cn = sum(a * np.sin(2 * np.pi * f * tt) * np.exp(-tt * d) for f, a, d in [(3120, 1, 13), (4710, .7, 17), (6240, .35, 24), (2050, .3, 20)]); c2 = np.zeros(int(0.65 * SR)); c2[: len(cn)] += cn * .7; o = int(.07 * SR); c2[o: o + len(cn)] += cn * .9
 save("coin", verb(c2, 0.35, 7000, 0.15), 0.3)
 k = t(0.12); save("deal", band(np.random.default_rng(31).standard_normal(len(k)), 900, 6200, 1) * np.exp(-((k - .03) / .016) ** 2) + tick([240], 90, 0.12, 0.2, 900) * .4, 0.4)
+
+
+# ---------- radio stations ----------
+def mp3(name, x, peak=0.85):
+    save(name, x, peak); q = os.path.join(OUT, name); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", q + ".wav", "-b:a", "96k", q + ".mp3"], check=True); os.remove(q + ".wav")
+
+
+def lofi(x, seed, hiss=0.004):
+    g = np.random.default_rng(seed); w = np.arange(len(x)) / SR; x = np.interp(w + 0.001 * np.sin(2 * np.pi * 0.5 * w), w, x); n = len(x); d = np.zeros(n); i = g.integers(0, n, n // SR * 4); d[i] = g.standard_normal(len(i)) ** 3
+    return (x / np.max(np.abs(x)) + band(d, 900, 6000, 1) * 0.03 + band(g.standard_normal(n), 300, 3500, 1) * hiss) * np.clip(w / 0.4, 0, 1) * np.clip((n / SR - w) / 3, 0, 1)
+
+
+g5 = np.random.default_rng(51)
+def tine(m, vel):
+    f = 440 * 2 ** ((m - 69) / 12); k = t(2.6)
+    return sum(a * np.sin(2 * np.pi * f * r * k) * np.exp(-k * d) for r, a, d in [(1, 1, 2.1), (2.01, .22, 4), (3.93, .3, 9), (6.2, .12, 16)]) * np.clip(k / .002, 0, 1) * np.clip((2.6 - k) / .4, 0, 1) * vel
+
+
+W3 = 60 / 88; CHG = {"G": (55, 71, 74), "C": (60, 76, 79), "D": (62, 74, 78), "Em": (64, 71, 79), "Am": (57, 72, 76), "Bm": (59, 74, 78)}
+prog = "G Em C D G Bm C D Em Bm C G Am C D D".split(); tune = [(79, 2), (78, 1), (76, 3), (74, 1), (76, 1), (79, 1), (78, 3), (74, 2), (71, 1), (74, 3), (72, 1), (74, 1), (76, 1), (74, 3), (79, 2), (83, 1), (81, 3), (79, 1), (78, 1), (76, 1), (74, 3), (72, 1), (76, 1), (79, 1), (84, 2), (83, 1), (81, 1), (79, 1), (76, 1), (78, 3)]
+L = int((48 * 3 * W3 + 6) * SR); mb = np.zeros(L + 4 * SR)
+for rep in range(3):
+    b0 = rep * 48
+    for i, c in enumerate(prog):
+        for j, m in enumerate(CHG[c]):
+            s = (b0 + i * 3 + j) * W3 + g5.normal(0, .008) + .4; y = tine(m + (0 if j == 0 else 0), .34 if j == 0 else .2); a = int(s * SR); mb[a: a + len(y)] += y
+    beat = 0.0
+    for m, d in tune:
+        s = (b0 + beat) * W3 + g5.normal(0, .01) + .4; y = tine(m + 12, .42 if rep != 1 else .3); a = int(s * SR); mb[a: a + len(y)] += y; beat += d
+mp3("radio-musicbox", lofi(verb(band(mb[:L], 200, 5200, 1), 1.8, 4000, .4)[:L], 52))
+
+
+def bowed(m, sec, vel):
+    f = 440 * 2 ** ((m - 69) / 12); k = t(sec); vib = 1 + .0035 * np.sin(2 * np.pi * 5.1 * k + m) * np.clip((k - .6) / 1.2, 0, 1); ph = 2 * np.pi * np.cumsum(f * vib) / SR
+    x = sum(np.sin(h * ph) / h ** 1.05 * (1 + .8 * np.exp(-((f * h - 420) / 180) ** 2) + .5 * np.exp(-((f * h - 1100) / 300) ** 2)) for h in range(1, 15)); x += band(g5.standard_normal(len(k)), 500, 2600, 1) * .05
+    return x * np.clip(k / .7, 0, 1) ** 1.3 * np.clip((sec - k) / .9, 0, 1) * vel
+
+
+Q = 60 / 46; seq = [(38, 57, 65), (36, 55, 64), (34, 53, 62), (33, 52, 61), (38, 57, 65), (41, 57, 60), (43, 58, 62), (45, 57, 61)] * 2
+air = [(69, 3), (65, 1), (67, 4), (65, 2), (62, 2), (64, 4), (69, 3), (72, 1), (69, 4), (67, 2), (70, 2), (69, 4), (74, 3), (72, 1), (72, 2), (67, 2), (70, 3), (69, 1), (64, 4), (65, 2), (69, 2), (72, 4), (70, 2), (67, 2), (64, 2), (62, 2)]
+L = int((64 * Q + 7) * SR); ce = np.zeros(L + 12 * SR)
+def lay(m, b, d, v): y = bowed(m, d * Q + .8, v); a = int((b * Q + .4) * SR); ce[a: a + len(y)] += y
+for i, c in enumerate(seq): lay(c[0], i * 4, 4, .34); lay(c[1], i * 4, 4, .13); lay(c[2], i * 4 + .5, 3.5, .10)
+b = 0
+for m, d in air: lay(m - 12, b, d, .3); b += d
+mp3("radio-cello", lofi(verb(band(ce[:L], 45, 3200, 1), 3.0, 2400, .5)[:L], 53))
+k = t(0.95); cu = np.zeros(len(k))
+for a, f in [(0.0, 659.3), (0.42, 523.3)]: n = t(0.36); y = (np.sin(2 * np.pi * f * n) + .18 * np.sin(4 * np.pi * f * n) + .06 * band(np.random.default_rng(61).standard_normal(len(n)), 400, 2600)) * np.clip(n / .03, 0, 1) * np.clip((.36 - n) / .12, 0, 1); o = int(a * SR); cu[o: o + len(y)] += y
+save("cuckoo", verb(cu, 0.5, 2600, 0.2), 0.4)

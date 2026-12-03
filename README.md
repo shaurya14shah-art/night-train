@@ -42,5 +42,5 @@ Everything, lettering included, sits on one art-pixel grid scaled by a whole num
 - [x] 5. Passengers, tickets, dialogue trees, live chat (Ollama, not the Claude API)
 - [x] 6. A multi-stop quest
 - [x] Extra: the baggage car (Small Hours card game, glims, Moth's black market) and pixel lettering throughout
-- [ ] 7. Cabin decor
+- [x] 7. Cabin decor (gifts, prints, Moth furniture, radio; cabin tests not yet in tools/check.mjs)
 - [ ] 8. Second line unlocked by stubs

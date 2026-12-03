@@ -2,7 +2,8 @@ import { INK, Paint, wood } from '../art/canvas';
 import { CARD, drawEngine, icon, wagonCard } from '../art/goods';
 import { paintPortrait } from '../art/portrait';
 import { content } from '../core/content';
-import { away, blueprints, buy, earn, inUse, itemOf, restock, use } from '../core/market';
+import { away, blueprints, buy, earn, inUse, itemOf, restock, thing, use } from '../core/market';
+import { decorIcon } from '../art/decor';
 import { save } from '../core/save';
 import * as sh from '../core/smallhours';
 import { clamp, hash, snap } from '../core/util';
@@ -153,10 +154,10 @@ export class Den {
   private goods() {
     const S = this.scene, about = el('p', 'about');
     save.data.stock.forEach((id, i) => {
-      const it = id ? itemOf(id) : null, x = it?.charm ?? it?.good, b = btn('good'); Object.assign(b.style, { left: `calc(var(--r) * ${12 + (i % 2) * 105})`, top: `calc(var(--r) * ${40 + Math.floor(i / 2) * 70})` });
+      const it = id ? itemOf(id) : null, x = thing(it), b = btn('good'); Object.assign(b.style, { left: `calc(var(--r) * ${12 + (i % 2) * 105})`, top: `calc(var(--r) * ${40 + Math.floor(i / 2) * 70})` });
       if (!x) { b.disabled = true; b.classList.add('sold'); b.append(el('span', '', 'gone')); S.append(b); return; }
-      b.setAttribute('aria-label', `${x.name}, ${coins(x.price)}. ${x.text}`); const pr = el('u', '', coins(x.price)); b.append(tag(102, 66), icon(id), el('b', '', x.name), el('i', '', x.text), pr); if (save.data.glims < x.price) b.classList.add('dear');
-      b.addEventListener('click', () => { if (buy(id)) { this.snd.stamp(); this.snd.coin(); this.tell(pick(M.moth.buy)); this.changed(); this.draw(); } else { this.tell(pick(M.moth.poor)); b.animate([{ translate: '0 0' }, { translate: '3px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], { duration: 160 }); } });
+      b.setAttribute('aria-label', `${x.name}, ${coins(x.price)}. ${x.text}`); const pr = el('u', '', coins(x.price)); b.append(tag(102, 66), it!.decor ? decorIcon(id) : icon(id), el('b', '', x.name), el('i', '', x.text), pr); if (save.data.glims < x.price) b.classList.add('dear');
+      b.addEventListener('click', () => { if (buy(id)) { this.snd.stamp(); this.snd.coin(); this.tell(it!.decor ? 'It will be in your cabin. Do not ask which door it used.' : pick(M.moth.buy)); this.changed(); this.draw(); } else { this.tell(pick(M.moth.poor)); b.animate([{ translate: '0 0' }, { translate: '3px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], { duration: 160 }); } });
       S.append(b);
     });
     S.append(el('p', 'yours', `Yours${save.data.charms.length ? `, ${save.data.charms.length} of 3 charms` : ''}`));
