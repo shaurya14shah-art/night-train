@@ -240,3 +240,12 @@ k = t(1.5); r2 = np.random.default_rng(11); env = np.zeros(len(k))
 for a, w, g in [(.06, .045, .8), (.19, .04, 1), (.31, .05, .7), (.44, .035, 1), (.58, .06, .8), (.76, .05, .9), (.93, .04, .6), (1.12, .09, .9)]: env += np.exp(-((k - a) / w) ** 2) * g
 save("pencil", band(r2.standard_normal(len(k)) * env * (0.6 + 0.4 * np.sin(2 * np.pi * 63 * k)), 1500, 5600, 1), 0.4)
 save("glass", verb(tick([1780, 2960], 75, 0.14, 0.25, 4000), 0.2, 4000, 0.2), 0.35)
+
+# ---------- passengers ----------
+tt = t(0.3)
+bite = band(rng.standard_normal(len(tt)) * np.exp(-tt * 130), 700, 5200) * 2.2 + np.sin(2 * np.pi * 168 * tt) * np.exp(-tt * 46) + np.sin(2 * np.pi * 1320 * tt) * np.exp(-tt * 70) * 0.35
+snap = tick([610, 2250], 120, 0.1, 1.0, 5200); pn = np.zeros(int(0.42 * SR)); pn[: len(bite)] += bite; o = int(0.085 * SR); pn[o: o + len(snap)] += snap * 0.55
+save("punch", verb(pn, 0.2, 3500, 0.14, 0.003), 0.75)
+k = t(0.95); roll = band(np.random.default_rng(21).standard_normal(len(k)), 110, 900, 1) * np.exp(-((k - 0.3) / 0.2) ** 2) * (0.7 + 0.3 * np.sin(2 * np.pi * 27 * k))
+th = np.sin(2 * np.pi * 92 * k) * np.exp(-k * 28) + band(np.random.default_rng(22).standard_normal(len(k)) * np.exp(-k * 60), 120, 1200) * 1.4; o = int(0.58 * SR); roll[o:] += th[: len(k) - o] * 0.8
+save("door", verb(roll, 0.3, 1200, 0.2, 0.003), 0.55)

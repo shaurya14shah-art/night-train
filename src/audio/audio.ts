@@ -3,7 +3,7 @@ import { AXLES, RAIL, type Train } from '../core/train';
 import { clamp } from '../core/util';
 
 const url = (n: string) => `${import.meta.env.BASE_URL}audio/${n}`;
-const FX = ['horn', 'horn-far', 'dial', 'switch', 'cord', 'clink', 'stamp', 'paper', 'page', 'bell', 'brakes', 'hiss', 'lever', 'ratchet', 'points', 'pencil', 'glass'] as const;
+const FX = ['horn', 'horn-far', 'dial', 'switch', 'cord', 'clink', 'stamp', 'paper', 'page', 'bell', 'brakes', 'hiss', 'lever', 'ratchet', 'points', 'pencil', 'glass', 'punch', 'door'] as const;
 type Fx = (typeof FX)[number];
 
 /** Howler plays the beds and the touches; wheel clacks are placed on the Web Audio clock so they never drift. */

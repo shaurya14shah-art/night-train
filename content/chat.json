@@ -1,0 +1,7 @@
+{
+  "_note": "Passengers talk through Ollama on this computer. If it isn't running, or the model isn't there, they use their written lines from passengers.json. Leave model empty to use the first chat model installed.",
+  "url": "http://localhost:11434",
+  "model": "gemma4:latest",
+  "keepAlive": "5m",
+  "setting": "A slow night train crossing The Fallow Reach, an invented, fog-covered continent. The line is Pine Valley: Mossgate, Saint Alder, Resin Mill and Highlonely, joined by Heron Fork. Steam, lamplight, tea, weather at the window. Nobody is in danger and nothing is urgent."
+}

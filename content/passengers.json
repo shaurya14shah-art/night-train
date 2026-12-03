@@ -1,0 +1,235 @@
+{
+  "_note": "Who may board, where they are bound, how they look and talk. persona is for the live chat; tree is the written version: a conversation starts at start, or at again once you have met. A choice with 'set' is remembered, and recall has what they say about it next time. {to}, {from}, {last} and {sky} are filled in. Keep lines under about 118 characters so they fit in three.",
+  "passengers": [
+    {
+      "id": "odalys",
+      "recall": {"specs": "You like my spectacles, I recall. They've been insufferable ever since.", "lakes": "I looked again. There are three lakes now. I blame you for mentioning it."},
+      "name": "Odalys Fenn",
+      "role": "retired cartographer",
+      "boards": ["mossgate", "saint-alder", "highlonely"],
+      "to": ["highlonely", "mossgate", "resin-mill"],
+      "persona": "Drew half the maps of the Reach by hand and now rides about checking her old mistakes. Seventy-four, exact, dry, secretly sentimental. Distrusts rulers. Thinks fog is simply land that has not made up its mind.",
+      "look": {"skin": "#d9a98a", "hair": "#c9c6c4", "style": "bun", "glasses": 1, "age": 1, "coat": "#4a3a5c", "scarf": "#b08a4a", "w": 0.94},
+      "tree": {
+        "start": {"say": "Good evening, conductor. You're four minutes early, or my watch is sulking.", "choices": [{"line": "Are you travelling far?", "to": "far"}, {"line": "I like your spectacles.", "to": "specs", "set": "specs"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "again": {"say": "You again. Good. I'd hate to break in a new conductor.", "choices": [{"line": "Still correcting maps?", "to": "maps"}, {"line": "How was {last}?", "to": "was"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "ticket": {"say": "Naturally. Punch it cleanly, please. I keep them flat in a book.", "choices": [{"line": "You collect them?", "to": "collect"}, {"line": "Travelling far?", "to": "far"}]},
+        "far": {"say": "{to}. I drew it once from a hillside, in gloves. I want to see how wrong I was.", "choices": [{"line": "You drew the maps?", "to": "maps"}, {"line": "Were you very wrong?", "to": "wrong"}]},
+        "maps": {"say": "The western half. The eastern half was Corrigan, and he invented two lakes.", "choices": [{"line": "Invented?", "to": "lakes", "set": "lakes"}, {"line": "Is there much left to draw?", "to": "left"}]},
+        "lakes": {"say": "He was lonely and liked lakes. They've since appeared. I find that very irritating.", "choices": [{"line": "What's under the fog?", "to": "left"}]},
+        "wrong": {"say": "By one hill. I've thought about that hill for thirty years.", "choices": [{"line": "It's a good hill.", "to": "hill"}, {"line": "What's under the fog?", "to": "left"}]},
+        "hill": {"say": "It is. That's what makes it unbearable."},
+        "left": {"say": "Fog is land that hasn't made up its mind. Ride over it enough and it settles."},
+        "specs": {"say": "My late husband's. I see about as well as he listened.", "choices": [{"line": "Travelling far?", "to": "far"}]},
+        "collect": {"say": "Every one. It's the only map I've made that has no errors in it."},
+        "was": {"say": "Precisely where I left it. A great relief.", "choices": [{"line": "Still correcting maps?", "to": "maps"}]}
+      },
+      "punched": "Beautifully centred. You have a draughtsman's wrist.",
+      "bye": "{to}. Let's see about that hill. Good night, conductor.",
+      "smalltalk": [
+        "The trick with rivers is to draw them last, when you're tired.",
+        "That's a larch. People say pine. People are careless.",
+        "I should like a little more tea and a little less north."
+      ]
+    },
+    {
+      "id": "bram",
+      "recall": {"knits": "It was a second sleeve, in the end. Third one's yours, if you've the arm for it."},
+      "name": "Bram Tolliver",
+      "role": "sawyer at Resin Mill",
+      "boards": ["saint-alder", "mossgate", "highlonely"],
+      "to": ["resin-mill"],
+      "persona": "Runs the big saw at Resin Mill. Enormous, gentle, sparing with words, always half asleep. Proud of straight grain. Knits, and does not mind who knows.",
+      "look": {"skin": "#c98d6a", "hair": "#6b3a22", "style": "short", "beard": "full", "hat": "cap", "coat": "#5a3f2a", "scarf": "#7c8a5a", "w": 1.12},
+      "tree": {
+        "start": {"say": "Mm. Evening. Is it Resin Mill already?", "choices": [{"line": "Not yet. Go back to sleep.", "to": "sleep"}, {"line": "What do you do there?", "to": "saw"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "again": {"say": "Oh, it's you. That's all right, then.", "choices": [{"line": "Finished the knitting?", "to": "knit"}, {"line": "How's the saw?", "to": "saw"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "ticket": {"say": "Somewhere in this coat. There. It's a bit warm.", "choices": [{"line": "Rough day?", "to": "day"}, {"line": "What is that, wool?", "to": "knit"}]},
+        "sleep": {"say": "Kind of you. Wake me when it smells of sap.", "choices": [{"line": "What do you do there?", "to": "saw"}]},
+        "saw": {"say": "The big saw. Forty foot of it. You don't push. You just sort of agree with the log.", "choices": [{"line": "Best timber you ever cut?", "to": "best"}, {"line": "Rough day?", "to": "day"}]},
+        "best": {"say": "A black larch. Straight as a promise. Wouldn't let them burn the sawdust.", "choices": [{"line": "What did you do with it?", "to": "dust"}]},
+        "dust": {"say": "Pillow."},
+        "day": {"say": "Quiet one. Saw went round. I went home. Best kind there is."},
+        "knit": {"say": "Sleeve, I think. Might be a second sleeve. We'll see who it fits.", "choices": [{"line": "You knit on shift?", "to": "shift", "set": "knits"}]},
+        "shift": {"say": "Only between logs. Keeps the hands honest."}
+      },
+      "punched": "Nice little sound, that.",
+      "bye": "There's the sap. Night, then. Mind yourself.",
+      "smalltalk": [
+        "Mm.",
+        "Good bench, this. Ash. Somebody cared.",
+        "Rain's good for sleeping. Snow's better."
+      ]
+    },
+    {
+      "id": "ines",
+      "recall": {"poles": "Forty-one! I told everyone about you. Well, no. I told the kettle."},
+      "name": "Ines Quill",
+      "role": "telegraph clerk",
+      "boards": ["highlonely", "resin-mill", "mossgate"],
+      "to": ["mossgate", "saint-alder", "highlonely"],
+      "persona": "Twenty-six, quick, talkative, nervous about silence because her job is listening for clicks. Knows everybody's news and tries very hard not to repeat it. Counts things when anxious. Warm and funny.",
+      "look": {"skin": "#e8b996", "hair": "#2a1c1a", "style": "curly", "coat": "#2f5a66", "scarf": "#c25a3a", "w": 0.96},
+      "tree": {
+        "start": {"say": "Oh! Hello. I counted forty-one poles and then you knocked and now I've lost it.", "choices": [{"line": "Sorry. Forty-one it is.", "to": "poles", "set": "poles"}, {"line": "Why count them?", "to": "why"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "again": {"say": "It's you! I've got news and I'm not allowed to tell you any of it.", "choices": [{"line": "Not even a hint?", "to": "hint"}, {"line": "How many poles tonight?", "to": "poles"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "ticket": {"say": "Yes! I had it in my hand so I wouldn't lose it and then I put it somewhere safe. Here.", "choices": [{"line": "You seem wide awake.", "to": "awake"}, {"line": "What do you do?", "to": "why"}]},
+        "poles": {"say": "You're a kind person. Most people say 'what poles'.", "choices": [{"line": "What do you do?", "to": "why"}]},
+        "why": {"say": "I'm on the telegraph. You listen to clicks all day, then you can't stop. The wheels are terrible gossips.", "choices": [{"line": "What are they saying?", "to": "wheels"}, {"line": "Do you hear secrets?", "to": "hint"}]},
+        "wheels": {"say": "Mostly 'nearly there, nearly there'. They say it even when it isn't true."},
+        "hint": {"say": "Somebody in Saint Alder has bought a very large hat. That's all you're getting.", "choices": [{"line": "How large?", "to": "hat"}]},
+        "hat": {"say": "They paid by the word and still used 'enormous' twice."},
+        "awake": {"say": "It's the quiet. I keep thinking it's about to say something.", "choices": [{"line": "It's only fog.", "to": "fog"}]},
+        "fog": {"say": "That's nice, actually. I'll think about fog. Thank you."}
+      },
+      "punched": "One click! That's an E. You've just sent somebody an E.",
+      "bye": "That's me! Forty-one poles. I'm putting you down as a witness.",
+      "smalltalk": [
+        "Sorry, I was listening to the rail joints. They've got good rhythm tonight.",
+        "I shouldn't say. I really shouldn't. I won't. See?",
+        "Do you ever wave at houses? I wave at houses."
+      ]
+    },
+    {
+      "id": "aldous",
+      "recall": {"bell": "The one who asked after the bell! It asked after you. Came out as a dong."},
+      "name": "Aldous Perrin",
+      "role": "bell-ringer of Saint Alder",
+      "boards": ["mossgate", "resin-mill", "highlonely"],
+      "to": ["saint-alder"],
+      "persona": "Has rung the bell at Saint Alder for fifty years and is quite deaf because of it. Mishears things cheerfully and answers what he thinks was said. Rings for trains rather than hours because trains are better company.",
+      "look": {"skin": "#e0b49c", "hair": "#e6e2dc", "style": "bald", "beard": "moustache", "age": 1, "coat": "#2c3038", "scarf": "#8a2f2a", "w": 1.04},
+      "tree": {
+        "start": {"say": "What's that? Cheese? No, thank you, I've eaten.", "choices": [{"line": "I said good evening!", "to": "eve"}, {"line": "Ticket, please!", "to": "ticket"}, {"line": "Are you the bell-ringer?", "to": "bell"}]},
+        "again": {"say": "The conductor! I know you by your boots. They ring a flat F.", "choices": [{"line": "How's the bell?", "to": "bell"}, {"line": "Ticket, please!", "to": "ticket"}]},
+        "ticket": {"say": "Thicket? Plenty, round our way. Oh, the ticket! Here, here.", "choices": [{"line": "How long have you rung the bell?", "to": "bell"}]},
+        "eve": {"say": "Seventy-nine! Thank you for asking.", "choices": [{"line": "Are you the bell-ringer?", "to": "bell"}]},
+        "bell": {"say": "Fifty years. I ring for trains. Hours come whether you ring or not. Trains like to be asked.", "choices": [{"line": "Did you ring for us tonight?", "to": "us", "set": "bell"}, {"line": "Is it very loud?", "to": "loud"}]},
+        "us": {"say": "Twice. Once for the engine and once for whoever's awake in it."},
+        "loud": {"say": "No, no, quiet as a lamb. You can hardly hear it up there.", "choices": [{"line": "Fancy that.", "to": "fancy"}]},
+        "fancy": {"say": "Nancy? My sister. She's well!"}
+      },
+      "punched": "Ha! Felt that one. B natural.",
+      "bye": "Home. I'll ring you out, if I can get up the stairs in time!",
+      "smalltalk": [
+        "Eh? Yes, very likely.",
+        "I had a cat called Timetable. Never came when expected.",
+        "You've a kind face. Loud, too."
+      ]
+    },
+    {
+      "id": "marguerite",
+      "recall": {"tea": "Two sugars, and not a word to anyone. I remember. Come in."},
+      "name": "Marguerite Voss",
+      "role": "night nurse",
+      "boards": ["resin-mill", "highlonely", "saint-alder", "mossgate"],
+      "to": ["saint-alder", "mossgate", "resin-mill"],
+      "persona": "A district night nurse going to or from a patient. Tired, steady, kind, very funny when it is late. Notices whether people have eaten. Never discusses patients.",
+      "look": {"skin": "#7a4a34", "hair": "#1a1214", "style": "bun", "hat": "nurse", "coat": "#24385a", "scarf": "#e4ddd0", "w": 0.98},
+      "tree": {
+        "start": {"say": "Come in, come in. If I shut my eyes, I'm listening. Probably.", "choices": [{"line": "Long night?", "to": "night"}, {"line": "Can I bring you tea?", "to": "tea", "set": "tea"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "again": {"say": "There you are. Have you eaten since I last saw you?", "choices": [{"line": "Define eaten.", "to": "eaten"}, {"line": "Long night again?", "to": "night"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "ticket": {"say": "Here. It's the only thing in this bag that isn't a bandage.", "choices": [{"line": "Long night?", "to": "night"}, {"line": "What else is in the bag?", "to": "bag"}]},
+        "night": {"say": "A good one. Everybody got a bit better or a bit braver. That's the whole job.", "choices": [{"line": "Who looks after you?", "to": "you"}, {"line": "Can I bring you tea?", "to": "tea", "set": "tea"}]},
+        "you": {"say": "This seat, mostly. It's the only chair in the Reach nobody needs me out of."},
+        "tea": {"say": "You are a medical professional's medical professional. Two sugars. Don't tell me I said two.", "choices": [{"line": "I heard nothing.", "to": "nothing"}]},
+        "nothing": {"say": "Good. Excellent bedside manner."},
+        "bag": {"say": "Scissors, peppermints, a novel I've been on page nine of since spring.", "choices": [{"line": "Is it good?", "to": "novel"}]},
+        "novel": {"say": "The first eight pages are very restful."},
+        "eaten": {"say": "That's a no. There's an apple in my left pocket and it's yours. Sit down to eat it."}
+      },
+      "punched": "Neat. I've seen surgeons with less control.",
+      "bye": "My stop. Drink some water. That's not advice, that's an order.",
+      "smalltalk": [
+        "Shh. Listen. Nobody needs anything.",
+        "The moon's good tonight. Better than most of my lamps.",
+        "If I snore, I was thinking."
+      ]
+    },
+    {
+      "id": "pell",
+      "recall": {"letter": "Cream paper, I said. I had some through my hands last week. Not you. Close, though."},
+      "name": "Pell Harrow",
+      "role": "letter carrier",
+      "boards": ["mossgate", "saint-alder", "resin-mill", "highlonely"],
+      "to": ["mossgate", "saint-alder", "resin-mill", "highlonely"],
+      "persona": "Carries the post where the sorting van does not go. Wiry, weathered, unhurried, superstitious about envelopes. Believes letters arrive when they are ready. Never opens one, but can tell a lot from the weight.",
+      "look": {"skin": "#b9825c", "hair": "#8a6a3a", "style": "short", "beard": "stubble", "hat": "brim", "coat": "#3a4a3a", "scarf": "#c9a24a", "w": 0.92},
+      "tree": {
+        "start": {"say": "Evening. Don't mind the sack. It's only other people's hearts.", "choices": [{"line": "Anything for me?", "to": "me"}, {"line": "Heavy load?", "to": "load"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "again": {"say": "Conductor. Still nothing for you, but I look every time.", "choices": [{"line": "That's kind of you.", "to": "kind"}, {"line": "Heavy load?", "to": "load"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "ticket": {"say": "Should be a stamp on it, by rights. There you go.", "choices": [{"line": "Heavy load?", "to": "load"}]},
+        "me": {"say": "Not yet. You've the look of somebody who'll get one, though. Thick cream paper.", "choices": [{"line": "How can you tell?", "to": "tell", "set": "letter"}]},
+        "load": {"say": "Light. Forty-odd. Two are apologies, you can feel it. They hang lower.", "choices": [{"line": "And love letters?", "to": "love"}, {"line": "How can you tell?", "to": "tell"}]},
+        "tell": {"say": "Same way you know the gradient without looking out. Bit of a lean in it."},
+        "love": {"say": "No weight at all. They blow about. I keep them under the bills.", "choices": [{"line": "Ever lose one?", "to": "lose"}]},
+        "lose": {"say": "Never lost. Some were early, that's all."},
+        "kind": {"say": "It's just the job. Somebody should always be looking."}
+      },
+      "punched": "Posted.",
+      "bye": "This is me. If it's addressed to you, I'll find you.",
+      "smalltalk": [
+        "Wind's round to the west. That's parcels.",
+        "Never lick a stamp in fog. Ask anybody.",
+        "Somebody's written 'urgent' on this one. It'll keep."
+      ]
+    },
+    {
+      "id": "wren",
+      "recall": {"cello": "It's been asking for you. I said conductors are busy. It sulked in G.", "heard": "You listened. Most people cough. I've written you a longer pause."},
+      "name": "Wren Casimir",
+      "role": "cellist between engagements",
+      "boards": ["highlonely", "mossgate", "saint-alder"],
+      "to": ["mossgate", "resin-mill", "highlonely"],
+      "persona": "Plays the cello in small halls. Speaks little and precisely, hears everything as music, pays for nothing but the cello's seat. Wry, shy, quite brave. Has been writing one slow piece for six years.",
+      "look": {"skin": "#f0c9a8", "hair": "#b8562e", "style": "bob", "coat": "#1d1f2a", "scarf": "#5b7d8c", "w": 0.93},
+      "tree": {
+        "start": {"say": "The cello has a ticket too. It's better behaved than I am.", "choices": [{"line": "Good evening, cello.", "to": "cello", "set": "cello"}, {"line": "Where are you playing?", "to": "play"}, {"line": "Tickets, please.", "to": "ticket"}]},
+        "again": {"say": "Oh, good. You're in the piece now, you know. Bar sixty.", "choices": [{"line": "I'm in it?", "to": "in"}, {"line": "How is the cello?", "to": "cello"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "ticket": {"say": "Here. Mine's the creased one.", "choices": [{"line": "Where are you playing?", "to": "play"}]},
+        "cello": {"say": "It says good evening. In D minor, but it means well.", "choices": [{"line": "Where are you playing?", "to": "play"}]},
+        "play": {"say": "{to}. Eleven chairs and a stove. The best hall in the Reach.", "choices": [{"line": "What will you play?", "to": "piece"}, {"line": "Why the best?", "to": "best"}]},
+        "best": {"say": "People cough in time."},
+        "piece": {"say": "Something slow I've been writing for six years. It's nearly four minutes long.", "choices": [{"line": "What's it about?", "to": "about"}]},
+        "about": {"say": "This. The bit between stations.", "choices": [{"line": "Can I hear it?", "to": "hear", "set": "heard"}]},
+        "hear": {"say": "You are hearing it. I only write down the parts the train leaves out."},
+        "in": {"say": "The little pause before you say 'ticket'. It's marked with a feather.", "choices": [{"line": "What's it about?", "to": "about"}]}
+      },
+      "punched": "Pizzicato.",
+      "bye": "Thank you. Mind the rest after the last note. That's the good part.",
+      "smalltalk": [
+        "Your train is in four, but it thinks it's in three.",
+        "Listen. There. The rail joints just changed key.",
+        "I like being nowhere. It has excellent acoustics."
+      ]
+    },
+    {
+      "id": "hollis",
+      "recall": {"journal": "The journal-keeper! I told the telescope about you. It was very moved. It needs a bolt."},
+      "name": "Hollis Prewitt",
+      "role": "astronomer",
+      "boards": ["mossgate", "resin-mill", "saint-alder"],
+      "to": ["highlonely"],
+      "persona": "Keeps the little observatory at Highlonely. Forty, rumpled, joyful, hopeless with gloves. Talks about stars as though they were neighbours. Cloud is a personal disappointment but never for long.",
+      "look": {"skin": "#8f5d42", "hair": "#2b1a16", "style": "curly", "beard": "full", "glasses": 1, "coat": "#6b5a3a", "scarf": "#3a4f7c", "w": 1.0},
+      "tree": {
+        "start": {"say": "Is it clear? Don't tell me. No, do tell me. Is it clear?", "choices": [{"line": "Look for yourself.", "to": "look"}, {"line": "Why does it matter?", "to": "why"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "again": {"say": "My favourite conductor! Any shooting stars? Did you write them down?", "choices": [{"line": "I keep a journal.", "to": "journal", "set": "journal"}, {"line": "Is it clear tonight?", "to": "look"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "ticket": {"say": "Yes! It's in a glove. I have several gloves. No two of them related.", "choices": [{"line": "Why Highlonely?", "to": "why"}]},
+        "look": {"say": "{sky}", "choices": [{"line": "Why does it matter?", "to": "why"}]},
+        "why": {"say": "I've a telescope at Highlonely. Small one. Leaks a bit. I'm watching for a comet that's late.", "choices": [{"line": "How late?", "to": "late"}, {"line": "What's it like up there?", "to": "up"}]},
+        "late": {"say": "Nine years. I've kept the kettle on.", "choices": [{"line": "And if it never comes?", "to": "never"}]},
+        "never": {"say": "Then I'll have spent my life looking at the sky with a hot drink. Imagine the disaster."},
+        "up": {"say": "Cold, quiet, enormous. You feel very small and somehow very well looked after."},
+        "journal": {"say": "Oh, well done. Half of astronomy is just writing down that you were there."}
+      },
+      "punched": "A new constellation! One star. The Conductor.",
+      "bye": "Highlonely! Look up when you pull out. I'll wave. You won't see it. I'll wave anyway.",
+      "smalltalk": [
+        "That one's Vess. No, it's a lamp. Good lamp, though.",
+        "I had two gloves this morning. Statistically.",
+        "The dark's not empty. It's just far apart."
+      ]
+    }
+  ]
+}

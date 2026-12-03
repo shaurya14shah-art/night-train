@@ -131,6 +131,44 @@ await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); ok('
 await p.keyboard.press('Escape'); await night2('hour=23&weather=clear&sight=aurora'); await p.waitForFunction(() => nt.land.passing?.bounds, null, { timeout: 15000 });
 await p.getByRole('button', { name: 'Window', exact: true }).focus(); await p.keyboard.press('Enter'); ok('the keyboard can catch one too, and repeats are tallied', await p.evaluate(() => nt.save.data.journal.aurora.count) === 2);
 
+// ---- passengers ----
+await p.evaluate(() => { nt.save.patch = () => {}; localStorage.clear(); });
+let mode = 'off'; const asked = [];                                             // a stand-in for Ollama, so this never depends on the real one
+await p.route('**/localhost:11434/**', async (r) => {
+  if (mode === 'off') return r.abort(); const u = r.request().url(), h = { 'access-control-allow-origin': '*' };
+  if (u.endsWith('/api/tags')) return r.fulfill({ headers: h, json: { models: [{ name: 'gemma4:latest', capabilities: ['completion'] }] } });
+  const b = JSON.parse(r.request().postData()); if (!b.messages.length) { if (mode === 'slow') await new Promise((f) => setTimeout(f, 4000)); return r.fulfill({ headers: h, json: { done: true } }); }
+  asked.push(b); if (mode === 'broken') return r.fulfill({ status: 500, headers: h, json: { error: 'out of memory' } });
+  return r.fulfill({ headers: h, json: { message: { content: '<think>hm</think>*smiles* Odalys Fenn: "Larch, mostly. I never trust a straight river — do you? They are rarely honest. And there is a fourth thing. And a fifth."' } } });
+});
+const errsBefore = errs.length;
+await p.goto('http://localhost:5420/?hour=21&weather=clear'); await p.waitForSelector('#app.ready'); await p.waitForTimeout(500);
+ok('somebody is waiting on your first night', await p.locator('.bell:not(:disabled)').count() === 1);
+const crowd = await p.evaluate(() => { const keep = JSON.stringify(nt.save.data), n = [0, 0, 0, 0]; let max = 0, bad = 0; const st = ['mossgate', 'saint-alder', 'resin-mill', 'highlonely']; for (let i = 0; i < 600; i++) { const at = st[i % 4], { on } = nt.callAt(at); n[on.length]++; const a = nt.save.data.aboard; max = Math.max(max, a.length); if (a.some((s) => s.to === at) || new Set(a.map((s) => s.id)).size !== a.length || on.some((s) => s.to === s.from)) bad++; } const people = Object.keys(nt.save.data.people).length; Object.assign(nt.save.data, JSON.parse(keep)); nt.save.patch({}); return { n, max, bad, people }; });
+ok('0 to 3 board, never past 4 seats, everyone gets off at their stop', crowd.max <= 4 && !crowd.bad && crowd.n[3] >= 0 && crowd.people === 8, JSON.stringify(crowd));
+const seat = (a) => p.evaluate((a) => nt.save.patch({ aboard: a }), a), door = (n) => p.getByRole('button', { name: new RegExp(`Compartment.*${n}`) });
+await seat([{ id: 'odalys', from: 'mossgate', to: 'highlonely', punched: false }]); await p.waitForTimeout(200); await door('Odalys').click(); await p.waitForTimeout(700);
+ok('without Ollama there are written replies and no typing line', await p.locator('.reply').count() === 3 && await p.locator('.say').isHidden(), await p.locator('.said').textContent());
+await p.getByRole('button', { name: 'I like your spectacles.' }).click(); ok('a reply gets an answer', (await p.locator('.said').textContent()).includes('late husband'));
+await p.getByRole('button', { name: /Punch the ticket/ }).click(); await p.waitForTimeout(500);
+ok('the ticket is punched, with a real hole', await p.evaluate(() => nt.save.data.aboard[0].punched && document.querySelector('.ticket canvas').getContext('2d').getImageData(130, 25, 1, 1).data[3] === 0) && (await p.locator('.said').textContent()).startsWith('Beautifully'));
+for (let i = 0; i < 12 && await p.locator('.reply').count() && !(await p.locator('.reply').first().textContent()).includes('leave you'); i++) await p.locator('.reply').first().click();
+ok('a written chat runs out gracefully', (await p.locator('.reply').first().textContent()).includes('leave you')); await p.locator('.reply').first().click(); ok('and shuts the door', await p.locator('dialog[open]').count() === 0);
+await p.evaluate(() => { nt.callAt('highlonely'); nt.save.patch({ aboard: [{ id: 'odalys', from: 'highlonely', to: 'mossgate', punched: false }] }); nt.rooms.farewell([{ id: 'odalys', from: 'mossgate', to: 'highlonely', punched: true }]); }); await p.waitForTimeout(700);
+ok('a goodbye comes through the hatch', (await p.locator('.slip.out').textContent()).includes('that hill'));
+await p.reload(); await p.waitForSelector('#app.ready'); await p.waitForTimeout(300); await door('Odalys').click(); await p.waitForTimeout(400);
+ok('she remembers you next time', /You like my spectacles|There are three lakes now/.test(await p.locator('.said').textContent()), await p.locator('.said').textContent()); await p.keyboard.press('Escape');
+mode = 'slow'; await door('Odalys').click(); await p.waitForTimeout(1200); ok('a slow model keeps nobody waiting', await p.locator('.reply').count() > 0 && await p.locator('.say').isHidden());
+await p.waitForSelector('.say:not([hidden])', { timeout: 9000 }); ok('the typing line appears once it has loaded', true); mode = 'on';
+await p.getByLabel('Say something').fill('What trees are these?'); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.querySelector('.said').textContent.includes('Larch'));
+const spoke = await p.locator('.said').textContent(); ok('live replies are trimmed to three sentences of plain speech', spoke === 'Larch, mostly. I never trust a straight river, do you? They are rarely honest.', spoke);
+const sys = asked[0].messages[0].content; ok('the model gets the persona, the ride and the memory', sys.includes('Odalys Fenn') && sys.includes('going to Mossgate') && sys.includes('once before') && /What you remember saying:\nConductor: .+\nOdalys: /.test(sys) && asked[0].think === false && asked[0].messages.at(-1).content === 'What trees are these?');
+ok('no reply is taller than three lines', await p.evaluate(() => { const e = document.querySelector('.said'); return e.scrollHeight <= e.clientHeight + 1; }));
+mode = 'broken'; await p.getByLabel('Say something').fill('And that one?'); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.querySelector('.say').hidden);
+ok('if the model fails, the written lines take over', (await p.locator('.said').textContent()).length > 10 && await p.locator('.reply').count() > 0, await p.locator('.said').textContent());
+await p.evaluate(() => nt.rooms.farewell([{ id: 'odalys', from: 'highlonely', to: 'mossgate', punched: false }])); ok('leaving mid-chat, they say goodbye to your face', (await p.locator('.said').textContent()).includes('Good night, conductor') && await p.locator('.reply').count() === 0);
+await p.keyboard.press('Escape'); await p.unroute('**/localhost:11434/**'); errs.splice(errsBefore, errs.length, ...errs.slice(errsBefore).filter((e) => !/Failed to load resource/.test(e)));
+
 // ---- a save from step 2 ----
 await p.evaluate(() => { nt.save.patch = () => {}; const s = { first: 5, last: 5, count: 2 }; localStorage.setItem('night-train', JSON.stringify({ v: 1, volume: 0.4, lamp: true, ride: { line: 'pine-valley', at: 2, dir: 1, metres: 900 }, stubs: { mossgate: s, 'saint-alder': s, 'resin-mill': s }, unstamped: null })); });
 await p.reload(); await p.waitForSelector('#app.ready');

@@ -3,7 +3,9 @@ import { Container, autoDetectRenderer } from 'pixi.js';
 import { content, type StationSpec } from './core/content';
 import { localHour, moonPhase, moonTrack, skyAt } from './core/clock';
 import { Ride, recordStub } from './core/ride';
-import { save } from './core/save';
+import { tidy } from './core/ollama';
+import { callAt } from './core/passengers';
+import { save, type Seat } from './core/save';
 import { Spotter, recordSighting, whereabouts } from './core/spotter';
 import { RAIL, AXLES, Train } from './core/train';
 import { clamp } from './core/util';
@@ -11,6 +13,7 @@ import { weatherAt } from './core/weather';
 import { world, type Side } from './core/world';
 import { Sound } from './audio/audio';
 import { Cabin, DIALS, layoutFor } from './view/cabin';
+import { Compartments } from './view/compartment';
 import { Controls } from './view/controls';
 import { Glass } from './view/glass';
 import { Landscape } from './view/landscape';
@@ -38,13 +41,15 @@ let settled = wx.snow, wet = wx.rain, volume = save.data.volume;
 const ride = new Ride(line, train, {
   arrive: (s) => {
     recordStub(s.id);
+    const { off, on } = callAt(s.id); alighted.push(...off); if (on.length || off.length) doors = true;
     arrived = s;
   },
   depart: (byHand) => { left = { byHand }; },
   picked: (side) => { thrown = side; },
   points: () => { crossed = true; },
 });
-const stops = content.stations.get(line.id)!;
+const stops = content.stations.get(line.id)!, alighted: Seat[] = []; let doors = false;
+if (ride.atPlatform && ride.here && !Object.keys(save.data.people).length && !save.data.aboard.length) callAt(ride.here.id);      // somebody is waiting on your very first night
 train.odo = content.map.tracks.indexOf(ride.track) * 7919 + ride.metres;               // each place along the line keeps its own view
 let arrived: StationSpec | null = null, left: { byHand: boolean } | null = null, called = false, braked = false, thrown: Side | null = null, crossed = false;
 if (!save.data.ride) { if (ride.here) recordStub(ride.here.id); ride.store(); }
@@ -53,6 +58,8 @@ if (!save.data.ride) { if (ride.here) recordStub(ride.here.id); ride.store(); }
 function ceremony() {
   if (left) { if (stubs.waiting) void stubs.press(); if (!left.byHand) { sound.cue('horn', 0.28); } sound.cue('hiss', 0.35); called = braked = false; left = null; }
   if (arrived) { sound.cue('hiss', 0.5); sound.cue('bell', 0.4); stubs.offer(arrived); arrived = null; ride.store(); }
+  if (doors) { doors = false; sound.cue('door', 0.5); rooms.farewell(alighted.splice(0).slice(-1)); }
+  rooms.refresh();
   if (thrown) { sound.cue('lever', 0.9, 0.97 + Math.random() * 0.06); cabin.jolt(1); thrown = null; }
   if (crossed) { sound.cue('points', 0.6); cabin.jolt(1); called = braked = false; crossed = false; }
   if (ride.running && world.node(ride.to).kind === 'fork') {
@@ -82,7 +89,7 @@ function build() {
   glass.quad.mesh.position.set(L.win.x, L.win.y);
   stage = new Container(); stage.scale.set(k);
   stage.addChild(glass.quad.mesh, cabin.root);
-  controls.place(L, k); stubs.place(L, k); lever.place(L, k); map.place(L, k); journal.place(L, k);
+  controls.place(L, k); stubs.place(L, k); lever.place(L, k); map.place(L, k); journal.place(L, k); rooms.place(L, k);
   Object.assign(pane.style, { left: `${L.win.x * k}px`, top: `${L.win.y * k}px`, width: `${L.win.w * k}px`, height: `${L.win.h * k}px` });
   glass.settle(wx.rain, wx.snow, wx.fog, train.speed);
 }
@@ -107,6 +114,9 @@ const lever = new Lever(host, {
 });
 const map = new MapSheet(host, ride, { open: () => { void sound.wake(); sound.play('page', 0.7, 0.8); }, close: () => sound.play('paper', 0.6, 0.85) });
 const journal = new Journal(host, { page: () => { void sound.wake(); sound.play('page', 0.6, 1.1); }, pencil: () => sound.play('pencil', 0.6), paper: () => sound.play('paper', 0.5) });
+
+const rooms = new Compartments(host, { punch: () => { void sound.wake(); sound.play('punch', 0.85, 0.97 + Math.random() * 0.06); }, door: () => { void sound.wake(); sound.play('door', 0.5); }, paper: () => sound.play('paper', 0.35, 1.2) },
+  () => ({ hour: localHour(), sky: wx.kind, where: ride.running ? whereabouts(ride) : ride.atPlatform ? `standing at ${world.place(ride.from).name}` : 'paused on the line' }));
 
 // ---------- looking out ----------
 const spotter = new Spotter(ride), pane = document.createElement('button');
@@ -166,4 +176,4 @@ function frame(now: number) {
 let drawn = 0;
 requestAnimationFrame((n) => { last = n; frame(n); host.classList.add('ready'); });
 
-if (import.meta.env.DEV) Object.assign(window, { nt: { world, ride, spotter, content, get land() { return land; }, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });
+if (import.meta.env.DEV) Object.assign(window, { nt: { callAt, rooms, tidy, world, ride, spotter, content, get land() { return land; }, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });
