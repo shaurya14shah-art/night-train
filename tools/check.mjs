@@ -169,6 +169,31 @@ ok('if the model fails, the written lines take over', (await p.locator('.said').
 await p.evaluate(() => nt.rooms.farewell([{ id: 'odalys', from: 'highlonely', to: 'mossgate', punched: false }])); ok('leaving mid-chat, they say goodbye to your face', (await p.locator('.said').textContent()).includes('Good night, conductor') && await p.locator('.reply').count() === 0);
 await p.keyboard.press('Escape'); await p.unroute('**/localhost:11434/**'); errs.splice(errsBefore, errs.length, ...errs.slice(errsBefore).filter((e) => !/Failed to load resource/.test(e)));
 
+// ---- the right bench ----
+await p.evaluate(() => { nt.save.patch = () => {}; localStorage.clear(); }); await p.route('**/localhost:11434/**', (r) => r.abort()); const errsQ = errs.length;
+await p.goto('http://localhost:5420/?hour=21&weather=clear'); await p.waitForSelector('#app.ready');
+const pull = async (track, from) => { await p.evaluate(([t, f]) => { const { ride: r, world, train } = nt; document.querySelector('dialog[open]')?.close(); if (!r.running) r.depart(); r.choice = null; r.track = world.track(t); r.from = f; r.metres = r.length - 8; train.speed = 2; }, [track, from]); await p.waitForFunction(() => !nt.ride.running, null, { timeout: 20000 }); await p.waitForTimeout(700); };
+const q = () => p.evaluate(() => ({ r: nt.save.data.quests['right-bench'], aboard: nt.save.data.aboard.some((s) => s.id === 'osric'), slip: document.querySelector('.slip').textContent, gifts: nt.save.data.gifts })), hush = () => p.evaluate(() => nt.save.patch({ aboard: nt.save.data.aboard.filter((s) => s.id === 'osric') }));
+ok('Osric is not there on your first night', !(await q()).aboard);
+await pull('fern-mile', 'mossgate'); ok('nor where his story starts', !(await q()).aboard); await pull('mill-road', 'heron-fork'); ok('but boards once you know a little of the line', (await q()).aboard); await hush(); await p.waitForTimeout(200);
+await p.getByRole('button', { name: /Osric Lamb, has something to tell you/ }).click(); await p.waitForTimeout(500); ok('with an open ticket and a story', (await p.locator('.said').textContent()).includes('mislaid which') && (await p.locator('.ticket').textContent()).includes('Somewhere'));
+await p.getByRole('button', { name: /What do you remember/ }).click(); ok('and one clue', (await p.locator('.said').textContent()).includes('A bell'));
+await pull('ridge-loop', 'resin-mill'); let s6 = await q(); ok('the last station first does not count', s6.r.when.length === 1 && s6.aboard && /Highlonely/.test(s6.slip), s6.slip); await hush();
+await pull('heron-road', 'heron-fork'); s6 = await q(); ok('Saint Alder: the bell', s6.r.when.length === 2 && s6.slip.includes('bell'), s6.slip); await hush();
+await p.reload(); await p.waitForSelector('#app.ready'); await p.waitForTimeout(400); ok('a reload loses nothing, and he still has news', await p.getByRole('button', { name: /Osric Lamb, has something to tell you/ }).count() === 1);
+await p.getByRole('button', { name: /Osric/ }).click(); await p.waitForTimeout(400); ok('he tells you about the ring', (await p.locator('.said').textContent()).includes('dropped the thing'));
+await pull('fern-mile', 'saint-alder'); ok('a wrong turn only gets a mild remark', (await q()).r.when.length === 2 && /Mossgate/.test((await q()).slip), (await q()).slip); await hush();
+await pull('mill-road', 'heron-fork'); ok('Resin Mill: the sawdust', (await q()).r.when.length === 3); await hush(); await p.waitForTimeout(200);
+await p.getByRole('button', { name: /Osric/ }).click(); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.getByRole('button', { name: 'Field journal' }).click(); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight');
+const j1 = (await p.locator('.leaf').allTextContents()).join(' '); ok('the journal keeps the clues so far, not the ending', j1.includes('The right bench') && j1.includes('sap on the wind') && j1.includes('nothing left but sky') && !j1.includes('asked him')); await p.keyboard.press('Escape');
+await pull('ridge-loop', 'resin-mill'); s6 = await q(); ok('Highlonely: the right bench', s6.r.when.length === 4 && s6.aboard && s6.gifts.join() === 'photograph', s6.slip); await hush(); await p.waitForTimeout(200);
+await p.getByRole('button', { name: /Osric/ }).click(); await p.waitForTimeout(400); await p.screenshot({ path: 'shots/osric.png' }); await p.getByRole('button', { name: /never asked/ }).click(); ok('he tells you how it really went', (await p.locator('.said').textContent()).includes('tired of waiting')); await p.keyboard.press('Escape');
+await p.evaluate(() => nt.ride.depart()); await p.waitForTimeout(700); s6 = await q(); ok('he gets down as you leave, and says good night', !s6.aboard && s6.slip.includes('Good night, conductor'), s6.slip);
+await p.getByRole('button', { name: 'Field journal' }).click(); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight'); await p.waitForTimeout(600); ok('the page is finished, with a drawing', (await p.locator('.leaf.left').textContent()).includes('asked him') && await p.locator('.leaf.left .pic canvas').count() === 1); await p.screenshot({ path: 'shots/bench.png' }); await p.keyboard.press('Escape');
+const after = await p.evaluate(() => { const keep = JSON.stringify(nt.save.data); let n = 0, odd = 0; for (let i = 0; i < 400; i++) { const at = ['mossgate', 'saint-alder', 'resin-mill', 'highlonely'][i % 4]; const { on } = nt.callAt(at); if (nt.questsAt(at).length) odd++; for (const s of on) if (s.id === 'osric') { n++; if (!s.to) odd++; } } Object.assign(nt.save.data, JSON.parse(keep)); nt.save.patch({}); return { n, odd }; });
+ok('afterwards he rides again like anybody, and the quest stays done', after.n > 3 && !after.odd, JSON.stringify(after));
+await p.unroute('**/localhost:11434/**'); errs.splice(errsQ, errs.length, ...errs.slice(errsQ).filter((e) => !/Failed to load resource/.test(e)));
+
 // ---- a save from step 2 ----
 await p.evaluate(() => { nt.save.patch = () => {}; const s = { first: 5, last: 5, count: 2 }; localStorage.setItem('night-train', JSON.stringify({ v: 1, volume: 0.4, lamp: true, ride: { line: 'pine-valley', at: 2, dir: 1, metres: 900 }, stubs: { mossgate: s, 'saint-alder': s, 'resin-mill': s }, unstamped: null })); });
 await p.reload(); await p.waitForSelector('#app.ready');

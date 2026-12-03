@@ -4,6 +4,7 @@ import map from '../../content/map.json';
 import sightings from '../../content/sightings.json';
 import passengers from '../../content/passengers.json';
 import chat from '../../content/chat.json';
+import quests from '../../content/quests.json';
 import type { Look } from '../art/portrait';
 
 export type Ramp = [string, string, string, string];
@@ -40,7 +41,15 @@ export interface SightingSpec {
 export interface TalkNode { say: string; choices?: { line: string; to: string; set?: string }[] }
 export interface PassengerSpec {
   id: string; name: string; role: string; boards: string[]; to: string[]; persona: string; look: Look;
+  /** Rides as an ordinary passenger only once this quest is done. */
+  quest?: string;
   recall?: Record<string, string>; tree: Record<string, TalkNode>; punched: string; bye: string; smalltalk: string[];
+}
+export interface QuestStage { node: string; note: string; knows: string }
+export interface QuestSpec {
+  id: string; passenger: string; title: string; about: string; stubs: number; boards: string[];
+  begin: QuestStage; steps: (QuestStage & { at: string; slip: string })[];
+  astray: string[]; gone: string[]; gift: string; sketch: string[];
 }
 export interface MapNode extends Partial<PlaceSpec> { id: string; kind: 'station' | 'fork'; x: number; y: number; label: 'w' | 'e' }
 export interface TrackSpec { id: string; line: string; a: string; b: string; minutes: number; path: [number, number][] }
@@ -62,6 +71,7 @@ export const content = {
   lines: new Map(Object.values(lineFiles).map((l) => [l.id, l])),
   map: map as unknown as MapSpec,
   passengers: passengers.passengers as unknown as PassengerSpec[],
+  quests: quests.quests as unknown as QuestSpec[],
   chat: chat as { url: string; model: string; keepAlive: string; setting: string },
   sightings: sightings.sightings as unknown as SightingSpec[],
   stations: new Map(Object.values(stationFiles).map((f) => [f.line, f.stations])),

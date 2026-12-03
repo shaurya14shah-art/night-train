@@ -3,6 +3,7 @@ import { FACE, paintPortrait } from '../art/portrait';
 import type { PassengerSpec, TalkNode, WeatherKind } from '../core/content';
 import * as ollama from '../core/ollama';
 import { SEATS, fill, opening, passenger, person, punch, remember } from '../core/passengers';
+import { errand, hear } from '../core/quests';
 import { save, type Line, type Seat } from '../core/save';
 import { hash } from '../core/util';
 import { world } from '../core/world';
@@ -99,10 +100,10 @@ export class Compartments {
 
   /** Faces at the portholes; a small amber lamp for anyone whose ticket still wants punching. */
   refresh() {
-    const key = JSON.stringify(save.data.aboard); if (key === this.drawn) return; this.drawn = key;
+    const key = JSON.stringify([save.data.aboard, save.data.quests]); if (key === this.drawn) return; this.drawn = key;
     this.bells.forEach((b, k) => {
-      const s = save.data.aboard[k], p = s && passenger(s.id); b.replaceChildren(); b.disabled = !p; b.classList.toggle('unpunched', !!s && !s.punched);
-      b.setAttribute('aria-label', p ? `Compartment ${k + 1}: ${p.name}` : `Compartment ${k + 1}, empty`); if (!p) return;
+      const s = save.data.aboard[k], p = s && passenger(s.id); b.replaceChildren(); b.disabled = !p; const news = !!p && !!s && !!errand(p, s)?.news; b.classList.toggle('unpunched', !!s && (!s.punched || news));
+      b.setAttribute('aria-label', p ? `Compartment ${k + 1}: ${p.name}${news ? ', has something to tell you' : ''}` : `Compartment ${k + 1}, empty`); if (!p) return;
       const f = paintPortrait(p.look, 20, 20, 0.52, 44, 43); for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) { const i = (y * 20 + x) * 4; if (Math.hypot(x - 9.5, y - 9.5) > 9.9) f.data[i + 3] = 0; else for (let n = 0; n < 3; n++) f.data[i + n] = f.data[i + n] * 1.3 + [16, 10, 4][n]; }
       b.append(f.canvas());
     });
@@ -112,8 +113,18 @@ export class Compartments {
     for (const s of seats) {
       const p = passenger(s.id); this.sessions.delete(s.id); if (!p) continue; const bye = fill(p.bye, s, '');
       if (this.dlg.open && this.seat?.id === s.id) { this.stop.abort(); this.gone = true; this.mine.textContent = ''; this.utter(bye); this.replies.replaceChildren(); this.form.hidden = true; this.ticket.disabled = true; }
-      else { this.slip.replaceChildren(el('b', '', `${p.name.split(' ')[0]} `), bye); this.slip.classList.add('out'); clearTimeout(this.slipTimer); this.slipTimer = window.setTimeout(() => this.slip.classList.remove('out'), 9000); }
+      else this.hatch(p, bye);
     }
+  }
+
+  /** Something called through the hatch, or said to your face if you are in there. */
+  call(id: string, text: string) {
+    const p = passenger(id); if (!p || !text) return;
+    if (this.dlg.open && this.seat?.id === id) { const e = errand(p, this.seat); if (e?.news) { this.stop.abort(); this.stop = new AbortController(); this.begin(); } else { this.mine.textContent = ''; this.utter(text); } return; }
+    this.hatch(p, text);
+  }
+  private hatch(p: PassengerSpec, text: string) {
+    this.slip.replaceChildren(el('b', '', `${p.name.split(' ')[0]} `), text); this.slip.classList.add('out'); clearTimeout(this.slipTimer); this.slipTimer = window.setTimeout(() => this.slip.classList.remove('out'), 9000);
   }
 
   private session(s: Seat) { let q = this.sessions.get(s.id); if (!q) this.sessions.set(s.id, (q = { past: [...person(s.id).talk], lines: [], used: new Set(), node: null, small: 0 })); return q; }
@@ -123,16 +134,24 @@ export class Compartments {
     const q = this.session(seat), a = paintPortrait(p.look).canvas(), b = paintPortrait(p.look, FACE.w, FACE.h, 1, 44, 52, true).canvas(); b.className = 'lids';
     this.face.replaceChildren(a, b); this.role.textContent = p.role; this.plate.replaceChildren(el('b', '', p.name), this.role);
     this.drawTicket(); this.mine.textContent = '';
-    if (!q.node) { q.node = opening(p); this.utter(fill(q.node.say, seat, this.skyLine())); q.lines.push({ who: 'them', text: this.said.textContent! }); } else this.utter([...q.lines].reverse().find((l) => l.who === 'them')?.text ?? p.smalltalk[0]);
+    if (!q.node || errand(p, seat)?.news) this.begin(); else this.utter([...q.lines].reverse().find((l) => l.who === 'them')?.text ?? p.smalltalk[0]);
     this.form.hidden = true; this.offer(); this.dlg.showModal(); this.snd.door();
     const mine = this.stop.signal, ok = (await ollama.ready()) && (await ollama.warm()); if (mine.aborted || this.gone) return;
     this.live = ok; if (ok) this.offer();
   }
+  /** They speak first: with news if they have any, otherwise good evening. */
+  private begin() {
+    const s = this.seat!, p = this.who!, q = this.session(s), e = errand(p, s);
+    if (e) hear(e.quest);
+    q.node = e ? p.tree[e.stage.node] : opening(p); this.mine.textContent = '';
+    const say = fill(q.node.say, s, this.skyLine()); q.lines.push({ who: 'them', text: say }); if (e) remember(p.id, [{ who: 'them', text: say }]);
+    this.utter(say); this.refresh(); this.offer();
+  }
   private skyLine() { return ({ clear: "It's clear! Oh, it's perfectly clear. Excuse me, I may cry a little.", rain: "Rain. Well. Somebody's field is delighted.", snow: "Snow! Stars you can catch. Cheating, but lovely.", fog: "Fog. They're still up there, you know. They're only being private." })[this.now().sky]; }
 
   private drawTicket() {
-    const s = this.seat!, t = this.ticket; t.replaceChildren(ticketPaint(s.punched), el('b', '', world.place(s.to).name), el('span', 'from', `from ${world.place(s.from).name}`), el('span', 'kind', 'night single'));
-    t.disabled = s.punched; t.setAttribute('aria-label', s.punched ? `Ticket to ${world.place(s.to).name}, punched` : `Punch the ticket to ${world.place(s.to).name}`);
+    const s = this.seat!, t = this.ticket, to = s.to ? world.place(s.to).name : 'Somewhere'; t.replaceChildren(ticketPaint(s.punched), el('b', '', to), el('span', 'from', `from ${world.place(s.from).name}`), el('span', 'kind', s.to ? 'night single' : 'open, until found'));
+    t.disabled = s.punched; t.setAttribute('aria-label', s.punched ? `Ticket to ${to}, punched` : `Punch the ticket to ${to}`);
   }
   private async press() {
     const s = this.seat, p = this.who; if (!s || !p || s.punched || this.gone || this.ticket.disabled) return; this.ticket.disabled = true;
@@ -159,12 +178,13 @@ export class Compartments {
   private offer() {
     const p = this.who, s = this.seat; if (!p || !s || this.gone) return;
     const q = this.session(s), key = (to: string, line: string) => `${to}|${line}`, fresh = (n: TalkNode | null) => (n?.choices ?? []).filter((c) => !q.used.has(key(c.to, c.line)) && !(s.punched && c.to === 'ticket'));
-    let list = fresh(q.node); if (!list.length) list = fresh(opening(p));
+    const e = errand(p, s), hub = e ? p.tree[e.stage.node] : opening(p);
+    let list = fresh(q.node); if (!list.length) list = fresh(hub);
     this.form.hidden = !this.live; this.replies.replaceChildren();
-    if (this.live && q.lines.some((l) => l.who === 'you')) list = [];
+    if (this.live && !e && q.lines.some((l) => l.who === 'you')) list = [];
     for (const c of list.slice(0, this.live ? 2 : 3)) {
       const b = btn('reply', ''); b.append(paper(190, 18, c.line.length, true), el('span', '', c.line));
-      b.addEventListener('click', () => { q.used.add(key(c.to, c.line)); if (this.live) { if (c.set) remember(p.id, [], c.set); void this.speak(c.line); return; } const n = p.tree[c.to]; q.node = n; this.snd.paper(); this.exchange(c.line, fill(n.say, s, this.skyLine()), c.set); this.offer(); });
+      b.addEventListener('click', () => { q.used.add(key(c.to, c.line)); if (this.live && !e) { if (c.set) remember(p.id, [], c.set); void this.speak(c.line); return; } const n = p.tree[c.to]; q.node = n; this.snd.paper(); this.exchange(c.line, fill(n.say, s, this.skyLine()), c.set); this.offer(); });
       this.replies.append(b);
     }
     if (!this.live && !list.length) { const b = btn('reply', ''); b.append(paper(190, 18, 5, true), el('span', '', "I'll leave you to the window.")); b.addEventListener('click', () => this.dlg.close()); this.replies.append(b); }
@@ -176,7 +196,8 @@ export class Compartments {
   private async speak(text: string) {
     const p = this.who, s = this.seat; if (!p || !s || this.gone || this.speech.classList.contains('thinking')) return;
     const q = this.session(s), mine = this.stop.signal; this.snd.paper(); this.mine.textContent = text; this.said.textContent = ''; this.speech.classList.add('thinking'); this.replies.replaceChildren();
-    const answer = await ollama.reply(p, s, q.past, [...q.lines, { who: 'you', text }], this.now(), mine);
+    const e = errand(p, s), knows = e ? `${e.quest.about} ${e.stage.knows}` : undefined;
+    const answer = await ollama.reply(p, s, q.past, [...q.lines, { who: 'you', text }], { ...this.now(), knows }, mine);
     if (mine.aborted || this.gone) { return; }
     this.exchange(text, answer ?? p.smalltalk[q.small++ % p.smalltalk.length]);
     if (!answer) this.live = false;                                                             // the model has nodded off: back to written lines

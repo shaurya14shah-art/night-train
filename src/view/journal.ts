@@ -1,5 +1,6 @@
 import { INK, Paint } from '../art/canvas';
-import { content, type SightingSpec } from '../core/content';
+import { content, type QuestSpec, type SightingSpec } from '../core/content';
+import { begun, finished, stages } from '../core/quests';
 import { save } from '../core/save';
 import { clamp, hash } from '../core/util';
 import type { Layout } from './cabin';
@@ -9,7 +10,7 @@ const SK = { w: 112, h: 76 }, BOOK = { w: 300, h: 196 };
 const PENCIL = [58, 54, 62], FAINT = [132, 124, 122], BODY = [222, 212, 186], WARM = [226, 158, 62];
 
 /** Pencil on paper, or, before you have seen it, a smudge of its shape. */
-const sketch = (s: SightingSpec, seen: boolean) => {
+const sketch = (s: { sketch: string[] }, seen: boolean) => {
   const p = new Paint(SK.w, SK.h);
   s.sketch.forEach((row, y) => [...row].forEach((c, x) => {
     if (c === '.') return; const n = hash(x * 91 + y * 6151);
@@ -48,7 +49,12 @@ export class Journal {
   private pages = [el('section', 'leaf left'), el('section', 'leaf right')]; private turner = el('div', 'turner');
   private prev = el('button', 'corner prev'); private next = el('button', 'corner next');
   private spread = 0; private L!: Layout; private k = 2;
-  private readonly spreads = Math.ceil(content.sightings.length / 2);
+  /** Sightings first, then a whole spread for each errand you have taken on. */
+  private get entries(): ({ sighting: SightingSpec } | { quest: QuestSpec } | null)[] {
+    const pages = content.sightings.map((sighting) => ({ sighting }));
+    return [...pages, ...(pages.length % 2 ? [null] : []), ...begun().flatMap((quest) => [{ quest }, { quest }])];
+  }
+  private get spreads() { return Math.ceil(this.entries.length / 2); }
 
   constructor(private host: HTMLElement, private snd: JournalSounds) {
     this.btn.type = this.prev.type = this.next.type = 'button';
@@ -80,7 +86,10 @@ export class Journal {
   }
   private fill() {
     this.pages.forEach((pg, i) => {
-      const s = content.sightings[this.spread * 2 + i]; pg.replaceChildren(); if (!s) return;
+      pg.classList.remove('done');
+      const e = this.entries[this.spread * 2 + i]; pg.replaceChildren(); if (!e) return;
+      if ('quest' in e) { this.writeUp(pg, e.quest, i); return; }
+      const s = e.sighting;
       const r = save.data.journal[s.id], pic = el('div', 'pic'); pic.append(sketch(s, !!r));
       pg.append(pic, el('h3', r ? '' : 'blank', r ? s.name : '. . .'));
       if (r) pg.append(el('p', 'seen', `${when(r.first)}, ${weatherWords[r.weather] ?? r.weather}`), el('p', 'seen', r.where), el('p', 'remark', s.note), ...(r.count > 1 ? [el('p', 'seen', `seen ${r.count} times`)] : []));
@@ -88,6 +97,14 @@ export class Journal {
       pg.append(el('span', 'rarity', s.rarity));
     });
     this.prev.hidden = this.spread === 0; this.next.hidden = this.spread === this.spreads - 1;
+  }
+
+  private writeUp(pg: HTMLElement, q: QuestSpec, side: number) {
+    const done = finished(q), r = save.data.quests[q.id], all = stages(q).map((s, i) => ({ note: s.note, on: when(r.when[i]) }));
+    const here = done ? (side ? all.slice(0, -1) : all.slice(-1)) : side ? all.slice(1) : all.slice(0, 1);       // the last word goes under the drawing
+    if (!side) { if (done) { const pic = el('div', 'pic'); pic.append(sketch(q, true)); pg.append(pic); } pg.append(el('h3', done ? '' : 'errand', q.title)); }
+    for (const s of here) pg.append(el('p', 'seen on', s.on), el('p', 'step', s.note));
+    pg.classList.toggle('done', done && !side);
   }
 
   /** Draw it there and then on a loose sheet, then tuck the sheet into the book. */

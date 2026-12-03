@@ -11,7 +11,7 @@ npm run shots      # contact sheet into /shots (dev server must be running)
 node tools/check.mjs   # behaviour check (dev server must be running)
 ```
 
-Look at any moment: `?hour=5.6` pins the clock, `?weather=clear|rain|snow|fog` pins the sky, `?leg=1` makes every stretch of track take one minute, `?sight=aurora` brings one sighting past again and again, `?fog=off` shows the whole map for drawing new country.
+Look at any moment: `?hour=5.6` pins the clock, `?weather=clear|rain|snow|fog` pins the sky, `?leg=1` makes every stretch of track take one minute, `?sight=aurora` brings one sighting past again and again, `?quest=right-bench` starts that quest at once, `?fog=off` shows the whole map for drawing new country.
 
 ## How it fits together
 - `content/`: the world as JSON. `lines/*.json` are picked up automatically; `sky.json` is colour by hour; `weather.json` is spells and blends.
@@ -21,6 +21,7 @@ Look at any moment: `?hour=5.6` pins the clock, `?weather=clear|rain|snow|fog` p
 - `src/core/spotter.ts`: picks one every two to three minutes of open line, only while you are at the window.
 - `content/passengers.json`: who may board, their look, persona (for live chat) and written dialogue tree. `content/chat.json`: the Ollama address and model.
 - `src/core/passengers.ts`: boarding, getting off, and what people remember. `src/core/ollama.ts`: talks to Ollama straight from the page (no proxy, no key); if it isn't running or fails, the written lines carry on.
+- `content/quests.json`: errands that resolve by routing: who, which stations in order, what they say and what you write down. `tools/make_quests.py` redraws only the sketch. `src/core/quests.ts` moves them along at each station call; gifts are kept in the save for the cabin (step 7).
 - `src/core/world.ts`: that map as a graph: ways out, left and right, bends, what has been explored.
 - `src/core/ride.ts`: the journey: legs, braking, a 45s dwell then self-departure, saved every few seconds.
 - `src/art/`: pixel painters. Scenery is painted as an index map (shade, lit windows, where snow settles) and coloured at runtime, so one painting serves every hour and weather. New scenery kinds are added to `generators` in `scenery.ts`.
@@ -36,6 +37,6 @@ Everything is one art-pixel grid scaled by a whole number. Text is the only thin
 - [x] 3. Map with fog of war, junction lever
 - [x] 4. Sightings and field journal
 - [x] 5. Passengers, tickets, dialogue trees, live chat (Ollama, not the Claude API)
-- [ ] 6. A multi-stop quest
+- [x] 6. A multi-stop quest
 - [ ] 7. Cabin decor
 - [ ] 8. Second line unlocked by stubs

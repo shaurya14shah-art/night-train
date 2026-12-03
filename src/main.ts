@@ -5,6 +5,7 @@ import { localHour, moonPhase, moonTrack, skyAt } from './core/clock';
 import { Ride, recordStub } from './core/ride';
 import { tidy } from './core/ollama';
 import { callAt } from './core/passengers';
+import { questsAt, settle, type QuestNews } from './core/quests';
 import { save, type Seat } from './core/save';
 import { Spotter, recordSighting, whereabouts } from './core/spotter';
 import { RAIL, AXLES, Train } from './core/train';
@@ -41,15 +42,16 @@ let settled = wx.snow, wet = wx.rain, volume = save.data.volume;
 const ride = new Ride(line, train, {
   arrive: (s) => {
     recordStub(s.id);
-    const { off, on } = callAt(s.id); alighted.push(...off); if (on.length || off.length) doors = true;
+    const { off, on } = callAt(s.id); alighted.push(...off); news.push(...questsAt(s.id)); if (on.length || off.length || news.some((n) => n.kind === 'met')) doors = true;
     arrived = s;
   },
-  depart: (byHand) => { left = { byHand }; },
+  depart: (byHand) => { left = { byHand }; const off = settle(); if (off.length) { alighted.push(...off); doors = true; } },
   picked: (side) => { thrown = side; },
   points: () => { crossed = true; },
 });
-const stops = content.stations.get(line.id)!, alighted: Seat[] = []; let doors = false;
+const stops = content.stations.get(line.id)!, alighted: Seat[] = [], news: QuestNews[] = []; let doors = false;
 if (ride.atPlatform && ride.here && !Object.keys(save.data.people).length && !save.data.aboard.length) callAt(ride.here.id);      // somebody is waiting on your very first night
+if (ride.atPlatform && ride.here && new URLSearchParams(location.search).has('quest')) questsAt(ride.here.id);
 train.odo = content.map.tracks.indexOf(ride.track) * 7919 + ride.metres;               // each place along the line keeps its own view
 let arrived: StationSpec | null = null, left: { byHand: boolean } | null = null, called = false, braked = false, thrown: Side | null = null, crossed = false;
 if (!save.data.ride) { if (ride.here) recordStub(ride.here.id); ride.store(); }
@@ -59,6 +61,7 @@ function ceremony() {
   if (left) { if (stubs.waiting) void stubs.press(); if (!left.byHand) { sound.cue('horn', 0.28); } sound.cue('hiss', 0.35); called = braked = false; left = null; }
   if (arrived) { sound.cue('hiss', 0.5); sound.cue('bell', 0.4); stubs.offer(arrived); arrived = null; ride.store(); }
   if (doors) { doors = false; sound.cue('door', 0.5); rooms.farewell(alighted.splice(0).slice(-1)); }
+  for (const n of news.splice(0)) { if (n.kind === 'found') sound.cue('pencil', 0.35); rooms.call(n.quest.passenger, n.slip); }
   rooms.refresh();
   if (thrown) { sound.cue('lever', 0.9, 0.97 + Math.random() * 0.06); cabin.jolt(1); thrown = null; }
   if (crossed) { sound.cue('points', 0.6); cabin.jolt(1); called = braked = false; crossed = false; }
@@ -176,4 +179,4 @@ function frame(now: number) {
 let drawn = 0;
 requestAnimationFrame((n) => { last = n; frame(n); host.classList.add('ready'); });
 
-if (import.meta.env.DEV) Object.assign(window, { nt: { callAt, rooms, tidy, world, ride, spotter, content, get land() { return land; }, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });
+if (import.meta.env.DEV) Object.assign(window, { nt: { questsAt, settle, callAt, rooms, tidy, world, ride, spotter, content, get land() { return land; }, save, train, sound, get wx() { return wx; }, get glass() { return glass; } } });

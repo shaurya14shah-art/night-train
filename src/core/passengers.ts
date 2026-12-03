@@ -19,9 +19,11 @@ export function callAt(station: string, rand = Math.random): { off: Seat[]; on: 
   const first = !Object.keys(save.data.people).length && !save.data.aboard.length;
   const r = rand(), want = first ? 1 : r < 0.18 ? 0 : r < 0.58 ? 1 : r < 0.88 ? 2 : 3, on: Seat[] = [];
   const gone = new Set([...stay, ...off].map((s) => s.id));
-  const waiting = content.passengers.filter((p) => p.boards.includes(station) && !gone.has(p.id) && p.to.some((t) => t !== station))
+  const free = (p: PassengerSpec) => !p.quest || (save.data.quests[p.quest]?.when.length ?? 0) > (content.quests.find((q) => q.id === p.quest)?.steps.length ?? 0);
+  const room = content.quests.some((q) => !save.data.quests[q.id]) ? SEATS - 1 : SEATS;                                // keep a seat for a story that hasn't begun
+  const waiting = content.passengers.filter((p) => free(p) && p.boards.includes(station) && !gone.has(p.id) && p.to.some((t) => t !== station))
     .map((p) => ({ p, k: rand() - Math.min(0.5, (now - person(p.id).last) / 864e5) })).sort((a, b) => a.k - b.k);      // whoever has been away longest is likeliest
-  for (const { p } of waiting.slice(0, Math.min(want, SEATS - stay.length))) {
+  for (const { p } of waiting.slice(0, Math.min(want, room - stay.length))) {
     const to = p.to.filter((t) => t !== station); on.push({ id: p.id, from: station, to: to[Math.floor(rand() * to.length)], punched: false });
     if (!person(p.id).met) keep(p.id, { met: now });
   }
@@ -45,6 +47,6 @@ export function opening(p: PassengerSpec): TalkNode {
 }
 
 export function fill(text: string, seat: Seat, sky: string) {
-  const name = (id: string) => world.station(id)?.name ?? 'the Reach';
+  const name = (id: string) => world.station(id)?.name ?? 'somewhere';
   return text.replace(/\{(\w+)\}/g, (_, k: string) => ({ to: name(seat.to), from: name(seat.from), last: name(person(seat.id).lastTo || seat.from), sky } as Record<string, string>)[k] ?? '');
 }

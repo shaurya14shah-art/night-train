@@ -2,8 +2,10 @@
 export interface StubRecord { first: number; last: number; count: number }
 export interface JournalRecord { first: number; last: number; count: number; where: string; weather: string }
 export interface Line { who: 'you' | 'them'; text: string }
-/** Somebody sitting in a compartment right now. */
+/** Somebody sitting in a compartment right now. An empty `to` means they don't know yet. */
 export interface Seat { id: string; from: string; to: string; punched: boolean }
+/** `when[0]` is the day it began, then one date per step. `heard` is the last step they have told you about. */
+export interface QuestRecord { when: number[]; heard: number }
 /** What a passenger remembers of you. */
 export interface Person { rides: number; met: number; last: number; lastTo: string; talk: Line[]; flags: string[] }
 export interface SaveData {
@@ -14,13 +16,16 @@ export interface SaveData {
   explored: Record<string, { a: number; b: number }>;
   stubs: Record<string, StubRecord>;
   journal: Record<string, JournalRecord>;
+  quests: Record<string, QuestRecord>;
+  /** Things people have given you, for the cabin. */
+  gifts: string[];
   aboard: Seat[];
   people: Record<string, Person>;
   /** A stub lying on the ledge, still waiting for its stamp. */
   unstamped: string | null;
 }
 const KEY = 'night-train';
-const defaults: SaveData = { v: 1, volume: 0.6, lamp: true, ride: null, explored: {}, stubs: {}, journal: {}, aboard: [], people: {}, unstamped: null };
+const defaults: SaveData = { v: 1, volume: 0.6, lamp: true, ride: null, explored: {}, stubs: {}, journal: {}, quests: {}, gifts: [], aboard: [], people: {}, unstamped: null };
 
 const read = (): SaveData => {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { ...defaults }; }

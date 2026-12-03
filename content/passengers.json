@@ -230,6 +230,44 @@
         "I had two gloves this morning. Statistically.",
         "The dark's not empty. It's just far apart."
       ]
+    },
+    {
+      "id": "osric",
+      "name": "Osric Lamb",
+      "role": "looking for a bench",
+      "quest": "right-bench",
+      "boards": ["mossgate", "highlonely", "saint-alder"],
+      "to": ["highlonely", "mossgate", "resin-mill"],
+      "persona": "Seventy, retired clock-mender, courteous, shy, quietly funny at his own expense. Married forty years to Nell, whom he adores and who is always right. Hopeless with directions.",
+      "look": {"skin": "#e2b596", "hair": "#d9d5cd", "style": "short", "beard": "moustache", "hat": "brim", "age": 1, "coat": "#2f3d58", "scarf": "#5f8a5a", "w": 0.98},
+      "tree": {
+        "start": {"say": "Evening, conductor. Osric Lamb. I'm afraid my ticket doesn't go anywhere yet."},
+        "q0": {"say": "I proposed to my Nell on one of your platforms. Forty years ago. I've mislaid which.", "choices": [{"line": "What do you remember?", "to": "bell"}, {"line": "Is Nell with you?", "to": "nell"}, {"line": "How do you mislay a station?", "to": "mislay"}]},
+        "bell": {"say": "A bell. Very sudden. That's all. If you pass a bell, would you stop by it?", "choices": [{"line": "I'll see what I can do.", "to": "thanks"}, {"line": "Is Nell with you?", "to": "nell"}]},
+        "nell": {"say": "She's at home with her feet up. She knows perfectly well which one. She says it's good for me to look."},
+        "mislay": {"say": "It was dark, I was terrified, and I was looking at her. I never saw a single sign."},
+        "thanks": {"say": "No hurry at all. I've been married forty years. I can wait for a train."},
+        "q1": {"say": "This is the bell! I had the ring out, it rang, and I dropped the thing. It rolled under a bench.", "choices": [{"line": "So you asked her here?", "to": "no1"}, {"line": "Did you find the ring?", "to": "ring"}]},
+        "ring": {"say": "Nell did. She held it up and said, is this yours? And I said no.", "choices": [{"line": "You said no?", "to": "no1"}]},
+        "no1": {"say": "Panic. So it wasn't here. We got back on. Then, yes. Then there was sap. The whole night smelled of it.", "choices": [{"line": "Sap. Understood.", "to": "thanks"}]},
+        "q2": {"say": "Sawdust! Right here I took a breath, looked at her, and said: Nell.", "choices": [{"line": "And then?", "to": "saw"}, {"line": "Good start.", "to": "saw"}]},
+        "saw": {"say": "The saw started. She thought I'd said 'smell'. She said yes, isn't it lovely.", "choices": [{"line": "So, not here either.", "to": "sky"}]},
+        "sky": {"say": "No. I sulked for miles. And then we ran out of line. There was nothing left but sky.", "choices": [{"line": "I think I know the place.", "to": "thanks"}]},
+        "q3": {"say": "It's this bench. Two of us, one lamp, all those stars. And I never did ask her.", "choices": [{"line": "You never asked?", "to": "asked"}]},
+        "asked": {"say": "She got tired of waiting. Said, Osric, are you going to marry me or not? I said yes before 'not'.", "choices": [{"line": "Congratulations.", "to": "end"}]},
+        "end": {"say": "Thank you. I'll sit a while. She'll ask if I found it. I'll say it took three goes. She'll say: again?"},
+        "again": {"say": "Conductor! Nell says the photograph suits your cabin better than our hall.", "choices": [{"line": "How is Nell?", "to": "well"}, {"line": "Found any other benches?", "to": "other"}, {"line": "Ticket, please.", "to": "ticket"}]},
+        "well": {"say": "Right, mostly. She has been since the day I met her. You do get used to it."},
+        "other": {"say": "Several. All inferior."},
+        "ticket": {"say": "A proper one this time! With a place on it. I feel very grown up."}
+      },
+      "punched": "Click. I used to mend clocks. That's a well-kept spring.",
+      "bye": "Good night, conductor. Mind how you go. If there's a question, ask it. Or wait to be asked.",
+      "smalltalk": [
+        "I'm watching out for it. Whatever it is.",
+        "Nell packed me a sandwich and a map. The map's of somewhere else.",
+        "Forty years. It's a good long line, that one."
+      ]
     }
   ]
 }
