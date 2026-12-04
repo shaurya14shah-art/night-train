@@ -1,5 +1,5 @@
 import { content } from '../core/content';
-import type { Wagon } from '../core/smallhours';
+import type { Coupler, Signal, Wagon } from '../core/smallhours';
 import { clamp, hash, hex } from '../core/util';
 import { INK, Paint, type Ink } from './canvas';
 
@@ -36,7 +36,23 @@ export function drawEngine(p: Paint, x: number, y: number) {
   for (const [k, r] of [[8, 4.2], [18, 4.2], [28, 4.2], [37, 2.5]]) { p.disc(x + k, y + 20 - (r > 3 ? 1 : -0.6), r, INK.red, (_a, _b, d) => (d > r - 1.2 ? 0.5 : 0.18), 0); p.set(x + k, y + 19, INK.brass, 0.9, 0); } b(8, 19, 21, 1, INK.silver, 0.8);
 }
 export const CARD = { w: 47, h: 66 };
-export function wagonCard(w: Wagon) {
+const TAB: Record<Coupler | 'unknown', string[]> = {
+  hook: ['..#.', '..#.', '..#.', '..#.', '#.#.', '#.#.', '.#..'], chain: ['.##.', '#..#', '#..#', '.##.', '#..#', '#..#', '.##.'],
+  buffer: ['####', '.##.', '.##.', '.##.', '.##.', '.##.', '####'], unknown: ['....', '.##.', '...#', '..#.', '.#..', '....', '.#..'],
+};
+const TABINK: Record<Coupler | 'unknown', Ink> = { hook: INK.brass, chain: INK.silver, buffer: INK.red, unknown: INK.paper };
+/** A coupling tab on the card's edge: what this end of the wagon will hook on to. */
+const tab = (p: Paint, x: number, c: Coupler | 'unknown') => { p.rect(x, 9, 6, 11, INK.wood, (i, j) => (Math.min(i, j, 5 - i, 10 - j) === 0 ? 0.05 : 0.2)); TAB[c].forEach((row, j) => [...row].forEach((ch, i) => ch === '#' && p.set(x + 1 + i, 11 + j, TABINK[c], 0.82, 0))); };
+/** Signals are played, not coupled: a lamp on a post, on a dark card. */
+export function signalCard(s: Signal) {
+  const p = new Paint(CARD.w, CARD.h), lamp = hex(s.lamp).map((v) => v * 255);
+  for (let y = 0; y < CARD.h; y++) for (let x = 0; x < CARD.w; x++) { const e = Math.min(x, y, CARD.w - 1 - x, CARD.h - 1 - y), k = Math.min(x, CARD.w - 1 - x) + Math.min(y, CARD.h - 1 - y); if (k < 2) continue; if (y < 30 && e > 2) { p.rgb(x, y, [14 + y * 0.6, 20 + y * 0.6, 34 + y]); continue; } p.set(x, y, INK.enamel, 0.8 + (hash(x * 5 + y * 977) - 0.5) * 0.06 - (e === 0 ? 0.5 : 0), 0.3); if (e === 2 && y > 30) p.rgb(x, y, lamp, 0.4); }
+  p.rect(22, 9, 3, 19, INK.silver, (i) => 0.6 - i * 0.2); p.rect(17, 6, 13, 9, INK.wood, (i, j) => (Math.min(i, j, 12 - i, 8 - j) === 0 ? 0.3 : 0.05)); p.disc(23.5, 10.5, 2.8, INK.paper, () => 1, 0);
+  for (let y = 0; y < 30; y++) for (let x = 3; x < 44; x++) { const d = Math.hypot(x - 23.5, y - 10.5); if (d < 2.8) p.rgb(x, y, lamp); else if (d < 12 && hash(x * 7 + y * 13) < (12 - d) / 24) p.rgb(x, y, lamp, 0.35); }
+  for (let i = 0; i < (s.rare ?? 0); i++) p.disc(6 + i * 4, 6, 1.5, INK.brass, () => 0.9, 0);
+  return p.canvas();
+}
+export function wagonCard(w: Wagon, couple?: [Coupler, Coupler] | null, gilt = 0) {
   const p = new Paint(CARD.w, CARD.h), c = ramp(w.paint), rare = w.rare ?? 0;
   for (let y = 0; y < CARD.h; y++) for (let x = 0; x < CARD.w; x++) {
     const e = Math.min(x, y, CARD.w - 1 - x, CARD.h - 1 - y), k = Math.min(x, CARD.w - 1 - x) + Math.min(y, CARD.h - 1 - y); if (k < 2) continue;
@@ -45,6 +61,8 @@ export function wagonCard(w: Wagon) {
   }
   p.rect(3, 27, 41, 1, INK.silver, 0.65, 0); p.rect(3, 28, 41, 2, INK.wood, (i) => (i % 4 < 2 ? 0.3 : 0.02), 0);
   drawWagon(p, 4, 7, w); for (let i = 0; i < rare; i++) p.disc(6 + i * 4, 6, 1.5, INK.brass, () => 0.9, 0);
+  if (couple !== undefined) { tab(p, 0, couple?.[0] ?? 'unknown'); tab(p, CARD.w - 6, couple?.[1] ?? 'unknown'); }
+  if (gilt) for (let y = 0; y < CARD.h; y++) for (let x = 0; x < CARD.w; x++) { const e = Math.min(x, y, CARD.w - 1 - x, CARD.h - 1 - y); if ((e === 0 || e === 1) && Math.min(x, CARD.w - 1 - x) + Math.min(y, CARD.h - 1 - y) > 1) p.set(x, y, INK.brass, e ? 0.55 : 0.95); }
   return p.canvas();
 }
 

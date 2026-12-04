@@ -1,5 +1,5 @@
 import { INK, Paint, wood } from '../art/canvas';
-import { CARD, drawEngine, icon, wagonCard } from '../art/goods';
+import { CARD, drawEngine, icon, signalCard, wagonCard } from '../art/goods';
 import { paintPortrait } from '../art/portrait';
 import { content } from '../core/content';
 import { away, blueprints, buy, earn, inUse, itemOf, restock, thing, use } from '../core/market';
@@ -93,34 +93,84 @@ export class Den {
 
   // ---------- the table ----------
   private keep(run: sh.Run | null) { save.patch({ run }); }
-  private cardFor(id: string) { const w = wagonOf(id), b = btn('wcard', `${w.name}. ${w.text}`); b.append(wagonCard(w), el('b', '', w.name), el('i', '', w.text)); return b; }
-  private cards() {
-    const run = save.data.run; if (!run) { this.where = 'lobby'; this.draw(); return; }
-    const T = sh.terms(M, run), tw = M.twists.find((t) => t.id === run.twist), stop = M.stops.length, S = this.scene;
-    this.train = this.train.filter((u) => run.hand.some((c) => c.uid === u));
+  private sel: number | null = null;
+  /** A card in the hand or on the rail; a bare id is a card not yet dealt (couplings unknown). */
+  private cardFor(c: sh.Card | string) {
+    const id = typeof c === 'string' ? c : c.id, sig = M.signals.find((s) => s.id === id), x = sig ?? wagonOf(id), b = btn(`wcard${sig ? ' signal' : ''}`, `${x.name}. ${x.text}${typeof c !== 'string' && !sig ? ` Couplings: ${c.couple.join(' and ')}.${c.gilt ? ' Gilded.' : ''}` : ''}`);
+    b.append(sig ? signalCard(sig) : wagonCard(wagonOf(id), typeof c === 'string' ? null : c.couple, typeof c === 'string' ? 0 : c.gilt ?? 0), el('b', '', x.name), el('i', '', x.text)); return b;
+  }
+  private head(run: sh.Run, T: ReturnType<typeof sh.terms>) {
+    const S = this.scene, place = M.places.find((p) => p.id === run.place), tw = M.twists.find((t) => t.id === run.twist) ?? M.bosses.find((t) => t.id === run.twist);
     const road = el('div', 'road'), bar = el('div', 'bar'); bar.style.width = `${clamp(run.miles / T.target) * 100}%`; road.append(bar, el('span', '', `${run.miles} of ${T.target} miles`));
-    S.append(el('p', 'stopname', `Stop ${run.stop + 1} of ${stop}${run.heat ? `, night ${run.heat + 1}` : ''}`), road);
+    S.append(el('p', 'stopname', `Stop ${run.stop + 1} of ${M.stops.length}`), el('p', 'placename', `${run.place === 'town' ? '' : place?.name ?? ''}${run.heat ? `${run.place === 'town' ? '' : ', '}night ${run.heat + 1}` : ''}`), road, el('p', 'steam', `${run.steam} steam`));
     if (tw) S.append(el('p', 'twist', `${tw.name}. ${tw.text}`));
-    if (run.offer) {
-      S.append(el('p', 'prompt', 'Take one for your train.')); const row = el('div', 'offer');
-      for (const id of run.offer) { const c = this.cardFor(id); c.addEventListener('click', () => { sh.choose(M, run, id); this.keep(run); this.snd.deal(); this.tell(pick(M.moth.hello.slice(2).concat(M.moth.good))); this.draw(); }); row.append(c); }
-      const none = this.plate('Take none', 62, () => { sh.choose(M, run, null); this.keep(run); this.snd.paper(); this.draw(); }); none.classList.add('none'); S.append(row, none); return;
-    }
+  }
+  private cards() {
+    let run = save.data.run; if (!run) { this.where = 'lobby'; this.draw(); return; }
+    if (!run.deck[0]?.couple || run.place === undefined) { run = sh.mend(run); this.keep(run); }
+    const T = sh.terms(M, run), S = this.scene;
+    this.train = this.train.filter((u) => run!.hand.some((c) => c.uid === u));
+    this.head(run, T);
     if (run.over) {
       S.append(el('p', 'prompt', run.over === 'win' ? 'All six stops.' : `Out of steam at stop ${run.stop + 1}.`), el('p', 'tally', `You made ${coins(run.earned)}.`));
       const again = this.plate('Deal again', 60, () => { this.keep(sh.begin(M, blueprints(), save.data.charms, Math.random, save.data.wins)); this.snd.deal(); this.tell(M.moth.rules); this.draw(); }), leave = this.plate('Enough', 46, () => { this.keep(null); this.go('lobby'); });
       again.classList.add('again'); leave.classList.add('leave'); S.append(again, leave); return;
     }
-    const e = engine(), rail = el('div', 'rail'); e.className = 'engine'; rail.append(e);
+    if (run.offer) {
+      S.append(el('p', 'prompt', 'Take one for your train.')); const row = el('div', 'offer'), r = run;
+      for (const id of run.offer) { const c = this.cardFor(id); c.addEventListener('click', () => { sh.choose(M, r, id); this.keep(r); this.snd.deal(); this.tell(pick(M.moth.hello.slice(2).concat(M.moth.good))); this.draw(); }); row.append(c); }
+      const none = this.plate('Take none', 62, () => { sh.choose(M, r, null); this.keep(r); this.snd.paper(); this.draw(); }); none.classList.add('none'); S.append(row, none); return;
+    }
+    if (run.route) { this.fork(run); return; }
+    if (run.stall === 'works') { this.works(run); return; }
+    if (run.stall === 'market') { this.market(run); return; }
+    const r = run, e = engine(), rail = el('div', 'rail'); e.className = 'engine'; rail.append(e);
     for (let i = 0; i < T.slots; i++) { const s = el('div', 'slot2'); s.style.left = `calc(var(--r) * ${50 + i * SLOT})`; rail.append(s); }
     S.append(rail); const hand = el('div', 'hand'), rest = run.hand.filter((c) => !this.train.includes(c.uid)); S.append(hand);
-    this.train.forEach((uid, i) => { const c = this.cardFor(run.hand.find((h) => h.uid === uid)!.id); c.style.left = `calc(var(--r) * ${50 + i * SLOT})`; this.handle(c, uid, true, T.slots); rail.append(c); });
+    const cars = this.train.map((u) => r.hand.find((h) => h.uid === u)!);
+    let back: sh.Coupler = 'hook';
+    cars.forEach((card, i) => {
+      const c = this.cardFor(card); c.style.left = `calc(var(--r) * ${50 + i * SLOT})`; this.handle(c, card.uid, true, T.slots); rail.append(c);
+      const l = el('span', `link${run!.clear || card.couple[0] === back ? ' on' : ''}`); l.style.left = `calc(var(--r) * ${47 + i * SLOT})`; rail.append(l); back = card.couple[1];
+    });
     const gap = Math.min(SLOT, (ROOM.w - 16 - CARD.w) / Math.max(1, rest.length - 1)), x0 = (ROOM.w - (gap * (rest.length - 1) + CARD.w)) / 2;
-    rest.forEach((h, i) => { const c = this.cardFor(h.id); c.style.left = `calc(var(--r) * ${x0 + i * gap})`; this.handle(c, h.uid, false, T.slots); hand.append(c); });
-    const ids = this.train.map((u) => run.hand.find((h) => h.uid === u)!.id), guess = ids.length ? sh.haul(M, run, ids, rest.length, away()).miles : 0;
-    const go = this.plate(`Depart (${run.departures})`, 62, () => void this.leave()), sw = this.plate(`Shunt (${run.shunts})`, 56, () => { sh.shunt(M, run, this.train); this.train = []; this.keep(run); this.snd.deal(); this.draw(); });
-    go.classList.add('go'); sw.classList.add('sw'); go.disabled = !ids.length; sw.disabled = !ids.length || !run.shunts; go.setAttribute('aria-label', `Depart, ${run.departures} left`); sw.setAttribute('aria-label', `Swap these wagons, ${run.shunts} left`);
-    S.append(el('p', 'guess', guess ? `${guess} miles` : ''), go, sw);
+    rest.forEach((h, i) => {
+      const c = this.cardFor(h); c.style.left = `calc(var(--r) * ${x0 + i * gap})`; hand.append(c);
+      if (sh.isSignal(M, h.id)) c.addEventListener('click', () => { if (this.busy) return; const s = sh.play(M, r, h.uid); if (!s) { this.tell('Not here. The line is closed to signals.'); return; } this.keep(r); this.snd.bell(); this.tell(`${s.name}. ${s.text}`); this.draw(); });
+      else this.handle(c, h.uid, false, T.slots);
+    });
+    const m = M.manifests.find((x) => x.id === r.manifest), chit = el('div', `chit${r.met ? ' met' : ''}`); if (m) { chit.append(el('b', '', r.met ? 'Delivered' : 'Manifest'), el('span', '', m.text)); S.append(chit); }
+    const h = cars.length ? sh.haul(M, r, cars, rest.length, away()) : null, will = h && !r.met && sh.meets(M, r, cars, h.clean);
+    const go = this.plate(`Depart (${r.departures})`, 62, () => void this.leave()), sw = this.plate(`Shunt (${r.shunts})`, 56, () => { sh.shunt(M, r, this.train); this.train = []; this.keep(r); this.snd.deal(); this.draw(); });
+    go.classList.add('go'); sw.classList.add('sw'); go.disabled = !cars.length; sw.disabled = !cars.length || !r.shunts; go.setAttribute('aria-label', `Depart, ${r.departures} left`); sw.setAttribute('aria-label', `Swap these wagons, ${r.shunts} left`);
+    const boosts = [r.boost !== 1 ? `x${r.boost}` : '', r.clear ? 'clear road' : ''].filter(Boolean).join(', ');
+    S.append(el('p', 'guess', h ? `${h.miles} miles${will ? ', delivers' : ''}` : boosts ? `next train: ${boosts}` : ''), go, sw);
+  }
+
+  /** Which way on? A ticket for each. */
+  private fork(run: sh.Run) {
+    const S = this.scene, row = el('div', 'route'); S.append(el('p', 'prompt', 'Which way now?'), row);
+    for (const id of run.route!) {
+      const p = M.places.find((x) => x.id === id)!, b = btn('ticket2', `${p.name}. ${p.text}`); b.append(tag(102, 66), el('b', '', p.name), el('i', '', p.text));
+      b.addEventListener('click', () => { sh.go(M, run, id); this.keep(run); this.snd.clack(1); this.tell(id === 'works' ? 'The works. Mind your fingers.' : id === 'market' ? 'The siding market. Everything fell off something.' : id === 'fog' ? 'Fog halt. Keep the lamps lit.' : id === 'express' ? 'Express. Hold on to your hat.' : pick(M.moth.hello)); this.draw(); }); row.append(b);
+    }
+  }
+  private works(run: sh.Run) {
+    const S = this.scene, list = el('div', 'yard'); S.append(el('p', 'prompt small', 'The engine works'), list);
+    if (this.sel !== null && !run.deck.some((d) => d.uid === this.sel)) this.sel = null;
+    for (const c of run.deck) {
+      const sig = sh.isSignal(M, c.id), x = sig ? M.signals.find((s) => s.id === c.id)! : wagonOf(c.id), b = btn(`yardcard${this.sel === c.uid ? ' on' : ''}${sig ? ' sig' : ''}`, `${x.name}${sig ? '' : `, ${c.couple.join(' to ')}`}${c.gilt ? `, gilded ${c.gilt}` : ''}`);
+      b.append(el('b', '', `${x.name}${c.gilt ? ' *'.repeat(c.gilt) : ''}`), el('i', '', sig ? 'signal' : `${c.couple[0]} . ${c.couple[1]}`)); b.addEventListener('click', () => { this.sel = c.uid; this.snd.paper(); this.draw(); }); list.append(b);
+    }
+    const act = (what: 'gild' | 'recouple' | 'scrap', label: string, x: number) => { const p = this.plate(`${label} (${M.works[what]})`, 62, () => { if (this.sel !== null && sh.fettle(M, run, this.sel, what)) { this.keep(run); this.snd.stamp(); if (what === 'scrap') this.sel = null; this.tell(what === 'gild' ? 'Gold leaf. It goes faster now. Probably.' : what === 'scrap' ? 'Scrapped. Nobody will miss it.' : 'New couplings. Luck of the yard.'); this.draw(); } else this.tell(this.sel === null ? 'Pick a wagon first.' : run.steam < M.works[what] ? 'Not enough steam.' : 'Not that one.'); }); p.classList.add('yardact'); p.style.left = `calc(var(--r) * ${x})`; S.append(p); };
+    act('gild', 'Gild', 12); act('recouple', 'Recouple', 78); act('scrap', 'Scrap', 144);
+    const on = this.plate('Onward', 52, () => { sh.onward(M, run); this.sel = null; this.keep(run); this.snd.clack(1); this.draw(); }); on.classList.add('onward'); S.append(on);
+  }
+  private market(run: sh.Run) {
+    const S = this.scene, row = el('div', 'offer'); S.append(el('p', 'prompt small', 'The siding market'), row);
+    for (const id of run.wares) { const c = this.cardFor(id), price = sh.priceOf(M, id); c.append(el('u', 'price', `${price} steam`)); c.addEventListener('click', () => { if (sh.buyWare(M, run, id)) { this.keep(run); this.snd.stamp(); this.tell('Yours. Into the deck.'); this.draw(); } else this.tell('Not enough steam.'); }); row.append(c); }
+    if (!run.wares.length) S.append(el('p', 'tally', 'Sold out.'));
+    const on = this.plate('Onward', 52, () => { sh.onward(M, run); this.keep(run); this.snd.clack(1); this.draw(); }); on.classList.add('onward'); S.append(on);
   }
   private plate(text: string, w: number, on: () => void) { const b = btn('bplate'); b.style.width = `calc(var(--r) * ${w})`; b.append(brass(w, 16), el('span', '', text)); b.addEventListener('click', () => { if (!this.busy) on(); }); return b; }
 
@@ -140,14 +190,16 @@ export class Den {
   private async leave() {
     const run = save.data.run!, before = run.miles, T = sh.terms(M, run), res = sh.depart(M, run, this.train, away()); if (!res) return;
     if (run.over === 'win') save.patch({ wins: save.data.wins + 1 }); save.patch({ best: Math.max(save.data.best, run.stop + 1) }); this.keep(run); earn(res.coins);     // settled first; the rest is theatre
-    this.busy = true; const cards = [...this.scene.querySelectorAll<HTMLElement>('.rail .wcard')], bar = this.scene.querySelector<HTMLElement>('.bar')!, lab = this.scene.querySelector('.road span')!; this.snd.horn();
+    this.busy = true; const cards = [...this.scene.querySelectorAll<HTMLElement>('.rail .wcard')], links = [...this.scene.querySelectorAll<HTMLElement>('.rail .link')], bar = this.scene.querySelector<HTMLElement>('.bar')!, lab = this.scene.querySelector('.road span')!; this.snd.horn();
     for (const [i, s] of res.steps.entries()) {
-      const c = cards[i]; if (!c || !this.dlg.open) break; this.snd.clack(0.9 + i * 0.07); const pop = el('em', 'pop', s.times !== 1 ? `x${+s.times.toFixed(2)}` : `+${s.add}`); if (s.times !== 1) pop.classList.add('hot'); c.append(pop);
+      const c = cards[i]; if (!c || !this.dlg.open) break;
+      if (s.link && links[i]) { const lp = el('em', 'pop link-pop', `+${s.link}`); links[i].append(lp); this.snd.clack(1.3 + i * 0.05); await pause(160); }
+      this.snd.clack(0.9 + i * 0.07); const pop = el('em', 'pop', s.times !== 1 ? `x${+s.times.toFixed(2)}` : `+${s.add}`); if (s.times !== 1) pop.classList.add('hot'); c.append(pop);
       c.animate([{ translate: '0 0' }, { translate: '0 calc(var(--r) * -5)' }, { translate: '0 0' }], { duration: 260, easing: 'ease-out' }); bar.style.width = `${clamp((before + s.total) / T.target) * 100}%`; lab.textContent = `${before + s.total} of ${T.target} miles`; await pause(330);
     }
     await pause(350); const rail = this.scene.querySelector('.rail'); if (this.dlg.open && rail) await rail.animate([{ transform: 'none' }, { transform: 'translateX(10px)', offset: 0.15 }, { transform: 'translateX(-120%)' }], { duration: 750, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }).finished;
     this.busy = false; this.train = []; if (res.cleared) this.snd.bell(); if (res.coins) this.snd.coin();
-    this.tell(run.over === 'win' ? M.moth.win[0] : run.over ? pick(M.moth.bust) : res.cleared ? pick(M.moth.clear) : res.miles > T.target * 0.5 ? pick(M.moth.good) : this.told); this.draw();
+    this.tell(run.over === 'win' ? M.moth.win[0] : run.over ? pick(M.moth.bust) : res.cleared ? `${pick(M.moth.clear)}${res.steam ? ` ${res.steam} steam to spare.` : ''}` : res.met ? 'Manifest delivered. The stop will pay half again.' : res.miles > T.target * 0.5 ? pick(M.moth.good) : this.told); this.draw();
   }
 
   // ---------- the suitcase ----------
