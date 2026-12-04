@@ -1,5 +1,6 @@
 import { INK, Paint, wood } from '../art/canvas';
-import type { StationSpec } from '../core/content';
+import { content, type StationSpec } from '../core/content';
+import { lineDone, world } from '../core/world';
 import { save, type StubRecord } from '../core/save';
 import { clamp, hash, hex, snap } from '../core/util';
 import type { Layout } from './cabin';
@@ -85,7 +86,11 @@ export class Stubs {
   private head = el('h2', 'head');
   private L!: Layout; private k = 2; private lit = -1;
 
-  constructor(private host: HTMLElement, private stations: StationSpec[], private lineName: string, private snd: StubSounds) {
+  private page = 0; private prev = el('button', 'corner prev'); private next = el('button', 'corner next');
+  /** One spread for each line that is open to you. */
+  private get books() { return [...content.lines.values()].filter((l) => !l.opens || lineDone(l.opens)).map((l) => ({ name: l.name, stations: content.stations.get(l.id) ?? [] })); }
+  private lineOf = (s: StationSpec) => content.lines.get(world.lineAt(s.id))?.name ?? '';
+  constructor(private host: HTMLElement, private snd: StubSounds) {
     this.tool.type = this.bookBtn.type = 'button';
     this.tool.setAttribute('aria-label', 'Hand stamp'); this.bookBtn.setAttribute('aria-label', 'Stub album');
     this.tool.append(stampTool()); this.bookBtn.append(albumShut());
@@ -95,7 +100,10 @@ export class Stubs {
     const a = this.album, close = el('button', 'ribbon');
     a.setAttribute('closedby', 'any'); a.setAttribute('aria-labelledby', 'album-head'); this.head.id = 'album-head';
     close.type = 'button'; close.setAttribute('aria-label', 'Close album'); close.addEventListener('click', () => a.close());
-    a.append(bookOpen(), this.head, this.slots, close);
+    this.prev.type = this.next.type = 'button'; this.prev.setAttribute('aria-label', 'Previous line'); this.next.setAttribute('aria-label', 'Next line');
+    const turn = (d: number) => { const n = Math.max(0, Math.min(this.books.length - 1, this.page + d)); if (n !== this.page) { this.page = n; this.snd.page(); this.fill(); } };
+    this.prev.addEventListener('click', () => turn(-1)); this.next.addEventListener('click', () => turn(1)); a.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') turn(1); if (e.key === 'ArrowLeft') turn(-1); });
+    a.append(bookOpen(), this.head, this.slots, this.prev, this.next, close);
     if (!('closedBy' in HTMLDialogElement.prototype)) a.addEventListener('click', (e) => {     // Safari and older WebViews
       const r = a.getBoundingClientRect();
       if (e.target === a && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) a.close();
@@ -125,7 +133,7 @@ export class Stubs {
     this.live?.remove();
     const r = save.data.stubs[s.id]; if (!r) return;
     this.spec = s; this.busy = false;
-    const c = (this.live = card(s, { ...r, first: r.last }, this.lineName, false));
+    const c = (this.live = card(s, { ...r, first: r.last }, this.lineOf(s), false));
     c.classList.add('live'); c.addEventListener('click', () => void this.press());
     this.host.insertBefore(c, this.tool); this.putLive();
     c.animate([{ transform: `translateY(${70 * this.k}px)`, opacity: 0 }, { transform: 'translateY(0) rotate(0deg)', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
@@ -161,12 +169,13 @@ export class Stubs {
   }
 
   private fill() {
-    const got = this.stations.filter((s) => save.data.stubs[s.id]).length;
-    this.head.textContent = `${this.lineName}, ${got} of ${this.stations.length}`;
-    this.slots.replaceChildren(...this.stations.map((s) => {
+    const books = this.books, book = books[Math.min(this.page, books.length - 1)], got = book.stations.filter((s) => save.data.stubs[s.id]).length;
+    this.prev.hidden = this.page === 0; this.next.hidden = this.page >= books.length - 1;
+    this.head.textContent = `${book.name}, ${got} of ${book.stations.length}`;
+    this.slots.replaceChildren(...book.stations.map((s) => {
       const r = save.data.stubs[s.id], slot = el('div', 'slot');
       if (r) {
-        const c = card(s, r, this.lineName, !(save.data.unstamped === s.id && r.count === 1));
+        const c = card(s, r, book.name, !(save.data.unstamped === s.id && r.count === 1));
         slot.append(c, el('p', 'note', r.count > 1 ? `${s.note} (${r.count}\u00a0times)` : s.note));
       } else { slot.classList.add('empty'); slot.append(emblem(s)); slot.setAttribute('aria-label', 'Not yet found'); }
       return slot;

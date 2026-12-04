@@ -181,7 +181,29 @@ const brush: Generator = (m, p, rng) => {
   }
 };
 
-const generators: Record<string, Generator> = { terrain, pines, fence, poles, brush };
+/** Fishermen's huts on stilts, upturned boats, net poles. */
+const huts: Generator = (m, p, rng) => {
+  const { w, h } = m, g = h - 1;
+  for (let k = 0; k < p.count; k++) {
+    const x0 = Math.round((k + rng() * 0.6) * (w / p.count)), kind = rng();
+    if (kind < 0.45) {
+      const hw = 24 + Math.round(rng() * 12), hh = 16 + Math.round(rng() * 6), stilt = 8 + Math.round(rng() * 6), top = g - stilt - hh;
+      for (const s of [2, hw - 3]) for (let y = g - stilt; y <= g; y++) { m.set(x0 + s, y, 0.3, 0, 0, 0.2); m.set(x0 + s + 1, y, 0.1, 0, 0, 0.2); }
+      for (let y = top; y < g - stilt; y++) for (let x = 0; x < hw; x++) m.set(x0 + x, y, 0.46 + (x % 5 === 0 ? -0.2 : 0) - (x > hw - 5 ? 0.16 : 0), 0, 0, 0.3);
+      for (let j = 0; j < 8; j++) for (let x = -2 + j; x < hw + 2 - j; x++) m.set(x0 + x, top - 1 - j * 0.5, j === 0 ? 0.8 : 0.24 + (x % 3 === 0 ? 0.1 : 0), 1, 0, 0.3);
+      if (rng() < 0.6) { for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) m.set(x0 + 6 + x, top + 5 + y, 0.3, 0, 1, 0); m.light(x0 + 8, top + 7, 12, 10, 0.5); }
+      for (let x = -4; x < hw + 6; x++) m.set(x0 + x, g - stilt, 0.62, 0.8, 0, 0.2);
+    } else if (kind < 0.8) {
+      const bw = 26 + Math.round(rng() * 10);
+      for (let x = 0; x < bw; x++) { const u = x / bw, hgt = Math.sin(u * Math.PI) * 9 + 1; for (let y = 0; y < hgt; y++) m.set(x0 + x, g - y, 0.5 - y * 0.03 + (y > hgt - 2 ? 0.3 : 0) - (u > 0.7 ? 0.1 : 0), y > hgt - 2 ? 1 : 0, 0, 0.3); }
+      for (let x = 2; x < bw - 2; x += 7) m.set(x0 + x, g - 1, 0.1, 0, 0, 0);
+    } else {
+      for (let s = 0; s < 3; s++) { const px = x0 + s * 22, ph = 26 + Math.round(rng() * 10); for (let y = 0; y < ph; y++) m.set(px, g - y, 0.35, y > ph - 2 ? 1 : 0, 0, 0.2); if (s < 2) for (let i = 0; i < 22; i++) for (let j = 0; j < 12; j++) if ((i + j) % 4 === 0 || (i - j + 40) % 4 === 0) m.set(px + i, g - ph + 6 + j + Math.sin((i / 22) * Math.PI) * 3, 0.55, 0, 0, 0.1); }
+    }
+  }
+};
+
+const generators: Record<string, Generator> = { terrain, pines, fence, poles, brush, huts };
 
 export function paintLayer(spec: LayerSpec) {
   const gen = generators[spec.generator];

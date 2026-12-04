@@ -95,7 +95,7 @@ export class Passing {
   update(s: SceneState) {
     this.age += s.dt; const t = s.time % 4096, sp = this.spec, u = this.q.u;
     if (sp.kind === 'sprite') {
-      this.x -= s.speed * s.scroll(sp.base!) * s.dt; const width = sp.sprite![0][0].length;
+      this.x -= (sp.speed !== undefined ? sp.speed * Math.min(1, s.speed / 12) : s.speed * s.scroll(sp.base!)) * s.dt; const width = sp.sprite![0][0].length;
       if (this.frames[1] && this.x + width / 2 < this.w * 0.62) (this.q.mesh.shader!.resources as any).uTex = this.frames[1].source;       // it has heard us
       Object.assign(u, { uLeft: Math.floor(this.x), uHazeAmt: clamp(0.08 + s.fog * 0.5), uLights: s.lights, uTime: t, uSnow: s.snow, uAmb: s.amb, uHaze: s.haze });
       this.done = this.x < -width;

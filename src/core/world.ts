@@ -9,6 +9,8 @@ for (const t of tracks) for (const e of [t.a, t.b]) if (!nodeById.has(e)) throw 
 for (const n of nodes) if (n.kind === 'station' && !stationById.has(n.id)) throw new Error(`"${n.id}" is on the map but has no entry in content/stations`);
 
 export type Side = 'left' | 'right';
+/** Every stub of a line is in the album. */
+export const lineDone = (line: string) => (content.stations.get(line) ?? []).every((s) => save.data.stubs[s.id]);
 type XY = [number, number];
 
 /** The railway as a graph: who joins whom, and what the bends look like on paper. */
@@ -19,7 +21,9 @@ export const world = {
   place: (id: string): PlaceSpec => stationById.get(id) ?? (nodeById.get(id) as PlaceSpec),
   other: (t: TrackSpec, id: string) => (t.a === id ? t.b : t.a),
   /** Ways onward from a node, not counting the one we came in by. */
-  exits: (id: string, by: TrackSpec | null) => tracks.filter((t) => t !== by && (t.a === id || t.b === id)),
+  exits: (id: string, by: TrackSpec | null) => tracks.filter((t) => t !== by && (t.a === id || t.b === id) && (!t.opens || lineDone(t.opens))),
+  /** Which line a station or fork belongs to, by the tracks that reach it. */
+  lineAt: (id: string) => [...content.stations].find(([, s]) => s.some((x) => x.id === id))?.[0] ?? tracks.find((t) => t.a === id || t.b === id)!.line,
 
   /** The track's line on the map, smoothed, running a to b. */
   curve(t: TrackSpec): XY[] {

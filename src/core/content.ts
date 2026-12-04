@@ -25,6 +25,8 @@ export interface LayerSpec {
 }
 export interface LineSpec {
   id: string; name: string;
+  /** The line whose stub set must be finished first. */
+  opens?: string;
   weather: Record<WeatherKind, number>;
   cruise: { min: number; max: number };
   scenery: { waterTo: number; field: { ramp: Ramp; snow: Ramp }; layers: LayerSpec[] };
@@ -40,7 +42,7 @@ export interface StationSpec extends PlaceSpec {
 export interface SightingSpec {
   id: string; name: string; kind: 'sprite' | 'ghost' | 'meteor' | 'aurora' | 'fireflies'; rarity: 'common' | 'uncommon' | 'rare';
   lines: string[]; weather: WeatherKind[]; hours: [number, number][];
-  hint: string; note: string; base?: number; ramp?: Ramp; sprite?: string[][]; sketch: string[];
+  hint: string; note: string; base?: number; /** Art pixels a second, for things too far off to pass by with the scenery. */ speed?: number; ramp?: Ramp; sprite?: string[][]; sketch: string[];
 }
 export interface TalkNode { say: string; choices?: { line: string; to: string; set?: string }[] }
 export interface PassengerSpec {
@@ -70,7 +72,7 @@ export interface DecorSpec {
 }
 export interface StationSignal { id: string; name: string; track: string; volume: number }
 export interface MapNode extends Partial<PlaceSpec> { id: string; kind: 'station' | 'fork'; x: number; y: number; label: 'w' | 'e' }
-export interface TrackSpec { id: string; line: string; a: string; b: string; minutes: number; path: [number, number][] }
+export interface TrackSpec { id: string; line: string; a: string; b: string; minutes: number; path: [number, number][]; opens?: string }
 export interface MapSpec {
   title: string; start: string; size: [number, number];
   land: { seed: number; cx: number; cy: number; rx: number; ry: number };

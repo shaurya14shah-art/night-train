@@ -6,8 +6,8 @@
       "recall": {"specs": "You like my spectacles, I recall. They've been insufferable ever since.", "lakes": "I looked again. There are three lakes now. I blame you for mentioning it."},
       "name": "Odalys Fenn",
       "role": "retired cartographer",
-      "boards": ["mossgate", "saint-alder", "highlonely"],
-      "to": ["highlonely", "mossgate", "resin-mill"],
+      "boards": ["mossgate", "saint-alder", "highlonely", "brinewick"],
+      "to": ["highlonely", "mossgate", "resin-mill", "wreckers-rest"],
       "persona": "Drew half the maps of the Reach by hand and now rides about checking her old mistakes. Seventy-four, exact, dry, secretly sentimental. Distrusts rulers. Thinks fog is simply land that has not made up its mind.",
       "look": {"skin": "#d9a98a", "hair": "#c9c6c4", "style": "bun", "glasses": 1, "age": 1, "coat": "#4a3a5c", "scarf": "#b08a4a", "w": 0.94},
       "tree": {
@@ -122,8 +122,8 @@
       "recall": {"tea": "Two sugars, and not a word to anyone. I remember. Come in."},
       "name": "Marguerite Voss",
       "role": "night nurse",
-      "boards": ["resin-mill", "highlonely", "saint-alder", "mossgate"],
-      "to": ["saint-alder", "mossgate", "resin-mill"],
+      "boards": ["resin-mill", "highlonely", "saint-alder", "mossgate", "cockle-steps", "brinewick"],
+      "to": ["saint-alder", "mossgate", "resin-mill", "brinewick", "cockle-steps"],
       "persona": "A district night nurse going to or from a patient. Tired, steady, kind, very funny when it is late. Notices whether people have eaten. Never discusses patients.",
       "look": {"skin": "#7a4a34", "hair": "#1a1214", "style": "bun", "hat": "nurse", "coat": "#24385a", "scarf": "#e4ddd0", "w": 0.98},
       "tree": {
@@ -151,8 +151,8 @@
       "recall": {"letter": "Cream paper, I said. I had some through my hands last week. Not you. Close, though."},
       "name": "Pell Harrow",
       "role": "letter carrier",
-      "boards": ["mossgate", "saint-alder", "resin-mill", "highlonely"],
-      "to": ["mossgate", "saint-alder", "resin-mill", "highlonely"],
+      "boards": ["mossgate", "saint-alder", "resin-mill", "highlonely", "brinewick", "cockle-steps", "wreckers-rest"],
+      "to": ["mossgate", "saint-alder", "resin-mill", "highlonely", "brinewick", "cockle-steps", "wreckers-rest"],
       "persona": "Carries the post where the sorting van does not go. Wiry, weathered, unhurried, superstitious about envelopes. Believes letters arrive when they are ready. Never opens one, but can tell a lot from the weight.",
       "look": {"skin": "#b9825c", "hair": "#8a6a3a", "style": "short", "beard": "stubble", "hat": "brim", "coat": "#3a4a3a", "scarf": "#c9a24a", "w": 0.92},
       "tree": {
@@ -179,8 +179,8 @@
       "recall": {"cello": "It's been asking for you. I said conductors are busy. It sulked in G.", "heard": "You listened. Most people cough. I've written you a longer pause."},
       "name": "Wren Casimir",
       "role": "cellist between engagements",
-      "boards": ["highlonely", "mossgate", "saint-alder"],
-      "to": ["mossgate", "resin-mill", "highlonely"],
+      "boards": ["highlonely", "mossgate", "saint-alder", "wreckers-rest"],
+      "to": ["mossgate", "resin-mill", "highlonely", "brinewick"],
       "persona": "Plays the cello in small halls. Speaks little and precisely, hears everything as music, pays for nothing but the cello's seat. Wry, shy, quite brave. Has been writing one slow piece for six years.",
       "look": {"skin": "#f0c9a8", "hair": "#b8562e", "style": "bob", "coat": "#1d1f2a", "scarf": "#5b7d8c", "w": 0.93},
       "tree": {

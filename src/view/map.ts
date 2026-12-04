@@ -13,7 +13,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '
 
 const fbm = (x: number, y: number, seed: number) => { let s = 0, a = 0.5; for (let o = 0; o < 4; o++) { s += a * noise2(x, y, 99999, seed + o); x *= 2.1; y *= 2.1; a *= 0.5; } return s / 0.9375; };
 /** Above zero is dry land. */
-const land = (x: number, y: number) => {
+export const land = (x: number, y: number) => {
   const L = M.land, dx = (x - L.cx) / L.rx, dy = (y - L.cy) / L.ry;
   return 1 - (dx * dx + dy * dy) ** 0.9 + (fbm(x * 0.022, y * 0.022, L.seed) - 0.5) * 1.15;
 };
@@ -100,7 +100,7 @@ export class MapSheet {
     const p = new Paint(W, H); p.data.set(this.sheet.data);
     const seen = new Float32Array(W * H), R = 30;
     const lift = (cx: number, cy: number, r = R) => { for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(H, cy + r); y++) for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(W, cx + r); x++) { const v = 1 - Math.hypot(x - cx, y - cy) / r, i = y * W + x; if (v > seen[i]) seen[i] = v; } };
-    const ridden = (t: TrackSpec, u: number) => { const e = save.data.explored[t.id]; return !!e && ((e.a > 0 && u <= e.a) || (e.b > 0 && 1 - u <= e.b)); };
+    const all = new URLSearchParams(location.search).get('fog') === 'off', ridden = (t: TrackSpec, u: number) => { const e = save.data.explored[t.id]; if (all) return true; return !!e && ((e.a > 0 && u <= e.a) || (e.b > 0 && 1 - u <= e.b)); };
     for (const t of M.tracks) {
       let last: [number, number] | null = null;
       for (let s = 0; s <= 260; s++) {
@@ -114,7 +114,7 @@ export class MapSheet {
     }
     this.labels.replaceChildren();
     for (const n of M.nodes) {
-      const been = n.kind === 'station' ? !!save.data.stubs[n.id] : world.exits(n.id, null).some((t) => ridden(t, t.a === n.id ? 0 : 1));
+      const been = all || (n.kind === 'station' ? !!save.data.stubs[n.id] : world.exits(n.id, null).some((t) => ridden(t, t.a === n.id ? 0 : 1)));
       if (!been) continue;
       lift(n.x, n.y, 36); lift(n.x + (n.label === 'w' ? -26 : 26), n.y, 30);
       const r = n.kind === 'station' ? 3.4 : 2.4;

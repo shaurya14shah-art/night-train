@@ -16,6 +16,7 @@ Look at any moment: `?hour=5.6` pins the clock, `?weather=clear|rain|snow|fog` p
 ## How it fits together
 - `content/`: the world as JSON. `lines/*.json` are picked up automatically; `sky.json` is colour by hour; `weather.json` is spells and blends.
 - `content/stations/*.json`: the stations of a line in album order. Buildings are lists of parts, stamps are text art (`tools/make_stamps.py --show` previews the starter set).
+- `content/lines/*.json`: each line's scenery, weather and pace. A line with `opens` stays shut until that line's stub set is complete; a track with `opens` carries the same rule on the map. Scenery changes in a short tunnel when the nearest place belongs to another line.
 - `content/map.json`: the continent, its stations and forks as `nodes`, joined by `tracks` with real minutes. A fork with two ways out raises the lever by itself.
 - `content/sightings.json`: what may drift past: lines, weather, hours, rarity, and its art as text. `tools/make_sightings.py` regenerates the starter six and overwrites hand edits.
 - `src/core/spotter.ts`: picks one every two to three minutes of open line, only while you are at the window.
@@ -43,4 +44,4 @@ Everything, lettering included, sits on one art-pixel grid scaled by a whole num
 - [x] 6. A multi-stop quest
 - [x] Extra: the baggage car (Small Hours card game, glims, Moth's black market) and pixel lettering throughout
 - [x] 7. Cabin decor (gifts, prints, Moth furniture, radio; cabin tests not yet in tools/check.mjs)
-- [ ] 8. Second line unlocked by stubs
+- [x] 8. Second line unlocked by stubs: the Salt Coast, through Mossgate, with lighthouse and whale sightings

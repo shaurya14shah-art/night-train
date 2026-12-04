@@ -25,7 +25,9 @@ export class Ride {
   /** Set while the lever is up. */
   choice: Choice | null = null;
 
-  constructor(readonly line: LineSpec, readonly train: Train, private on: RideEvents) {
+  get line(): LineSpec { return this.train.line; }
+  constructor(line: LineSpec, readonly train: Train, private on: RideEvents) {
+    void line;
     const r = carryOver() ?? save.data.ride, t = r && world.track(r.track);
     if (r && t && (r.from === t.a || r.from === t.b)) { this.track = t; this.from = r.from; this.metres = Math.min(Math.max(0, r.metres), this.length - 1); }
     else { this.from = content.map.start; this.track = world.exits(this.from, null)[0]; }
@@ -33,9 +35,9 @@ export class Ride {
   get to() { return world.other(this.track, this.from); }
   get length() {
     const stops = [this.track.a, this.track.b].filter((n) => world.node(n).kind === 'station').length;
-    return Train.legLength(this.line, pinnedLeg || this.track.minutes, stops);
+    return Train.legLength(content.lines.get(this.track.line) ?? this.line, pinnedLeg || this.track.minutes, stops);      // the track's own line: never whatever scenery happens to be showing
   }
-  get left() { return this.length - this.metres; }
+  get left() { return Math.max(0, this.length - this.metres); }
   /** The station we are standing at, or left last. Null when the track began at a fork. */
   get here() { return world.station(this.from); }
   get atPlatform() { return !this.running && this.metres === 0 && !!this.here; }

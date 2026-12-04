@@ -159,12 +159,52 @@ def sk_fireflies():
 
 
 S = [
-    dict(id="shooting-star", name="Shooting star", kind="meteor", rarity="common", lines=["pine-valley"], weather=["clear"], hours=[[20, 5.5]], hint="a clear sky, once it is properly dark", note="Wished for nothing. Had tea.", sketch=sk_meteor()),
+    dict(id="shooting-star", name="Shooting star", kind="meteor", rarity="common", lines=["pine-valley", "salt-coast"], weather=["clear"], hours=[[20, 5.5]], hint="a clear sky, once it is properly dark", note="Wished for nothing. Had tea.", sketch=sk_meteor()),
     dict(id="fireflies", name="Fireflies", kind="fireflies", rarity="common", lines=["pine-valley"], weather=["clear", "fog"], hours=[[18.5, 23]], base=70, hint="low in the meadow, early in the evening", note="They kept pace for a moment.", sketch=sk_fireflies()),
     dict(id="stag", name="Stag on a ridge", kind="sprite", rarity="uncommon", lines=["pine-valley"], weather=["clear", "fog", "snow"], hours=[[0, 24]], base=44, hint="on high ground, whenever it isn't raining", note="It looked up before I did.", ramp=["#070b0f", "#16221f", "#3a4a3c", "#a9a98e"], sprite=[stag_sprite(0), stag_sprite(1)], sketch=sk_stag()),
     dict(id="lone-house", name="One lit window", kind="sprite", rarity="uncommon", lines=["pine-valley"], weather=["rain", "fog", "snow"], hours=[[19, 6]], base=47, hint="after nightfall, in weather for staying in", note="Someone else is up.", ramp=["#080a0f", "#1b1d22", "#3c3a38", "#8a8273"], sprite=[house_sprite()], sketch=sk_house()),
     dict(id="aurora", name="Aurora", kind="aurora", rarity="rare", lines=["pine-valley"], weather=["clear"], hours=[[22, 4.5]], hint="a clear sky, long after everyone is asleep", note="The whole sky, breathing.", sketch=sk_aurora()),
-    dict(id="ghost-train", name="The other train", kind="ghost", rarity="rare", lines=["pine-valley"], weather=["fog"], hours=[[22, 5]], base=80, hint="in thick fog, near midnight, on a track that isn't there", note="No number. Nobody waved back.", ramp=["#2b4450", "#5f8790", "#a3cbc9", "#e9fff6"], sprite=[ghost_sprite()], sketch=sk_ghost()),
+    dict(id="ghost-train", name="The other train", kind="ghost", rarity="rare", lines=["pine-valley", "salt-coast"], weather=["fog"], hours=[[22, 5]], base=80, hint="in thick fog, near midnight, on a track that isn't there", note="No number. Nobody waved back.", ramp=["#2b4450", "#5f8790", "#a3cbc9", "#e9fff6"], sprite=[ghost_sprite()], sketch=sk_ghost()),
+]
+
+
+def lighthouse_sprite():
+    A = Art(70, 96); g = 82 + 6 * ((A.X - 35) / 35) ** 2
+    A.put((A.Y >= g) & (np.abs(A.X - 35) < 34), "1"); A.put((A.Y >= 74 + np.abs(A.X - 35) * .25) & (np.abs(A.X - 35) < 26), "2")
+    tw = (A.Y >= 20) & (A.Y < 76) & (np.abs(A.X - 35) < 4.5 + (A.Y - 20) * .07); A.put(tw, "6"); A.put(tw & (((A.Y - 20) // 9) % 2 == 1), "2"); A.put(tw & (A.X > 36 + (A.Y - 20) * .04), "3")
+    A.put(A.box(29, 17, 41, 19), "1"); A.put(A.box(31, 9, 39, 16), "*"); A.put(A.box(31, 12, 39, 12) | A.box(35, 9, 35, 16), "2"); A.put(A.box(30, 6, 40, 8), "1"); A.put(A.box(34, 3, 36, 5), "2"); A.put(A.box(35, 1, 35, 2), "1")
+    A.put(A.box(42, 64, 52, 76), "4"); A.put(A.box(40, 61, 54, 63), "1"); A.put(A.box(45, 68, 48, 71), "*"); return A.rows()
+
+
+def whale_sprite(spout):
+    A = Art(76, 30); back = (A.Y >= 21 - 7 * np.sqrt(np.clip(1 - ((A.X - 30) / 24) ** 2, 0, 1))) & (A.Y < 22) & (np.abs(A.X - 30) < 24); A.put(back, "1"); A.put(back & (A.Y < 17) & (A.X < 32), "3")
+    A.put(A.box(48, 18, 58, 21) & (A.Y > 21 - (A.X - 48) * .3), "1"); fl = (A.X > 58) & (A.X < 72) & (np.abs(A.Y - 15 + (A.X - 58) * .6) < 1.6 + (A.X - 58) * .12); A.put(fl, "1")
+    A.put((A.Y >= 22) & (A.Y < 24) & (np.abs(A.X - 30) < 30) & (np.sin(A.X * .9) > -.2), "5")
+    if spout:
+        for i in range(30): t = i / 30; x, y = 14 + np.sin(t * 9) * t * 4 + (t * 6 if i % 2 else -t * 6), 13 - t * 13; A.put(A.ell(x, y, 1 + t * 1.6, 1 + t * 1.2) & (A.a == "."), "7")
+    return A.rows()
+
+
+def sk_lighthouse():
+    A = page(); tw = (A.Y >= 12) & (A.Y < 58) & (np.abs(A.X - 56) < 5 + (A.Y - 12) * .09); A.put(tw, "s"); A.put(edge(tw), "#"); A.put(tw & (((A.Y - 12) // 8) % 2 == 1), "+")
+    A.put(A.box(49, 9, 63, 11), "#"); A.put(A.box(51, 3, 61, 8), "*"); A.put(edge(A.box(51, 3, 61, 8)), "#"); A.put(A.box(54, 0, 58, 2), "#")
+    for s in (-1, 1): A.put(A.line(56 + s * 6, 5, 56 + s * 52, 0, .5) | A.line(56 + s * 6, 6, 56 + s * 52, 16, .5), "+")
+    rock = (A.Y >= 56 + np.abs(A.X - 56) * .3) & (np.abs(A.X - 56) < 34); A.put(rock, "s"); A.put(edge(rock), "#"); hatch(A, rock, 5, 1)
+    for k in range(3): A.put((np.abs(A.Y - (66 + k * 4) - np.sin(A.X * .5 + k) * 1.2) < .55) & (A.a == "."), "-")
+    return A.rows()
+
+
+def sk_whale():
+    A = page(); back = (A.Y >= 50 - 16 * np.sqrt(np.clip(1 - ((A.X - 46) / 34) ** 2, 0, 1))) & (A.Y < 51) & (np.abs(A.X - 46) < 34); A.put(back, "s"); A.put(edge(back), "#"); A.put(back & (np.mod(A.X - A.Y, 5) < 1) & (A.Y > 40), "+")
+    fl = (A.X > 82) & (A.X < 104) & (np.abs(A.Y - 38 + (A.X - 82) * .7) < 2 + (A.X - 82) * .14); A.put(fl, "s"); A.put(edge(fl), "#")
+    for i in range(40): t = i / 40; x = 26 + (t * 9 if i % 2 else -t * 9); y = 34 - t * 26; A.put((np.abs(np.hypot(A.X - x, A.Y - y) - 1.2 - t * 2) < .5) & (A.a == "."), "+")
+    for k in range(4): A.put((np.abs(A.Y - (54 + k * 5) - np.sin(A.X * .4 + k * 2) * 1.4) < .5) & (A.a == "."), "-")
+    return A.rows()
+
+
+S += [
+    dict(id="lighthouse", name="Lit lighthouse", kind="sprite", rarity="uncommon", lines=["salt-coast"], weather=["clear", "rain", "fog"], hours=[[18, 6.5]], base=3, speed=20, hint="on the coast, once the lamps are lit", note="It kept turning, for nobody in particular.", ramp=["#0b0d12", "#22262e", "#5b6068", "#e4e2da"], sprite=[lighthouse_sprite()], sketch=sk_lighthouse()),
+    dict(id="whale", name="A whale", kind="sprite", rarity="rare", lines=["salt-coast"], weather=["clear", "fog", "rain"], hours=[[0, 24]], base=22, hint="off the coast, in weather it doesn't mind", note="It breathed out. So did I.", ramp=["#0a0e14", "#1e2834", "#4a5868", "#dfe8ee"], sprite=[whale_sprite(False), whale_sprite(True)], sketch=sk_whale()),
 ]
 
 

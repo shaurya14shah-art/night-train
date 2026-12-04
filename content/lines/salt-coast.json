@@ -1,0 +1,26 @@
+{
+  "id": "salt-coast",
+  "name": "Salt Coast",
+  "opens": "pine-valley",
+  "weather": { "clear": 3, "rain": 4, "snow": 1, "fog": 5 },
+  "cruise": { "min": 46, "max": 70 },
+  "scenery": {
+    "_note": "The sea stands where Pine Valley has its lake: 'waterTo' is how far it reaches below the horizon.",
+    "waterTo": 58,
+    "field": { "ramp": ["#1b1a17", "#423c2e", "#7c7055", "#bba982"], "snow": ["#5d6a85", "#93a2bb", "#c9d3e1", "#f3f5f9"] },
+    "layers": [
+      { "id": "headlands", "generator": "terrain", "seed": 31, "width": 1500, "height": 60, "base": 1, "speed": 0.004, "haze": 0.55,
+        "params": { "amp": 44, "rough": 1.4, "ridged": 0, "floor": 2, "villages": 2 }, "ramp": ["#121822", "#2a3442", "#56606e", "#9ca2a8"] },
+      { "id": "dunes", "generator": "terrain", "seed": 57, "width": 1900, "height": 46, "base": 66, "haze": 0.08,
+        "params": { "amp": 26, "rough": 2.2, "ridged": 0, "floor": 3 }, "ramp": ["#1e1b16", "#4d4433", "#8f7f5c", "#d4c091"] },
+      { "id": "huts", "generator": "huts", "seed": 9, "width": 2600, "height": 64, "base": 74, "haze": 0.05,
+        "params": { "count": 7 }, "ramp": ["#0e0e10", "#2b2a2c", "#5a5148", "#a79680"] },
+      { "id": "fence", "generator": "fence", "seed": 18, "width": 1400, "height": 22, "base": 92, "haze": 0.03,
+        "params": { "gap": 22 }, "ramp": ["#0a0b0d", "#24221f", "#4c463d", "#8a7f6c"] },
+      { "id": "poles", "generator": "poles", "seed": 4, "width": 1500, "height": 170, "base": 124, "haze": 0.0,
+        "params": { "gap": 750 }, "ramp": ["#07080c", "#17171a", "#34302d", "#6d6254"] },
+      { "id": "marram", "generator": "brush", "seed": 29, "width": 2600, "height": 62, "base": 150, "haze": 0.0,
+        "params": { "clumps": 14 }, "ramp": ["#07090a", "#151b16", "#2f3826", "#6a7048"] }
+    ]
+  }
+}

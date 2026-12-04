@@ -102,7 +102,7 @@ const night = await p.evaluate(() => {
   for (let n = 0; n < 60000 && legs.length < 40; n++) { r.advance(0.5, n / 2); if (r.running) s += 0.5; if (!!r.choice !== f) { f = !f; if (f) forks++; } if (train.odo < prev) back++; prev = train.odo; if (was && !r.running) { legs.push([s / 60, r.from]); seen.add(r.from); s = 0; } was = r.running; }
   return { min: Math.min(...legs.map((l) => l[0])), max: Math.max(...legs.map((l) => l[0])), n: legs.length, seen: [...seen], forks, back };
 });
-ok('40 legs, every station reached, none stuck', night.n === 40 && night.seen.length === 4 && night.forks > 5 && !night.back, JSON.stringify(night));
+ok('40 legs, every station reached, none stuck', night.n === 40 && night.seen.length >= 4 && night.forks > 5 && !night.back, JSON.stringify(night));
 ok('every leg lasts 5 to 20 minutes', night.min >= 5 && night.max <= 20, `${night.min.toFixed(1)} to ${night.max.toFixed(1)} min`);
 
 // ---- sightings and the field journal ----
@@ -127,7 +127,7 @@ await p.waitForTimeout(1500); ok('the sketch is tucked into the book', await p.l
 await p.evaluate(() => { const j = { ...nt.save.data.journal }; delete j.fireflies; nt.save.patch({ journal: j }); nt.ride.running = false; });
 await p.getByRole('button', { name: 'Field journal' }).click();
 const pg = await p.locator('.leaf').allTextContents(); ok('seen pages are written up, unseen ones only hint', pg[0].includes('Shooting star') && pg[0].includes('Had tea') && !pg[1].includes('Fireflies') && pg[1].includes('meadow'), pg[1]);
-await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); ok('pages turn, and stop at the last', (await p.locator('.leaf').allTextContents())[1].includes('The other train') && await p.getByRole('button', { name: 'Next page' }).count() === 0);
+for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight'); ok('pages turn, and stop at the last', (await p.locator('.leaf').allTextContents())[1].includes('off the coast') && await p.getByRole('button', { name: 'Next page' }).count() === 0);
 await p.keyboard.press('Escape'); await night2('hour=23&weather=clear&sight=aurora'); await p.waitForFunction(() => nt.land.passing?.bounds, null, { timeout: 15000 });
 await p.getByRole('button', { name: 'Window', exact: true }).focus(); await p.keyboard.press('Enter'); ok('the keyboard can catch one too, and repeats are tallied', await p.evaluate(() => nt.save.data.journal.aurora.count) === 2);
 
@@ -190,7 +190,7 @@ await pull('ridge-loop', 'resin-mill'); s6 = await q(); ok('Highlonely: the righ
 await p.getByRole('button', { name: /Osric/ }).click(); await p.waitForTimeout(400); await p.screenshot({ path: 'shots/osric.png' }); await p.getByRole('button', { name: /never asked/ }).click(); ok('he tells you how it really went', (await p.locator('.said').textContent()).includes('tired of waiting')); await p.keyboard.press('Escape');
 await p.evaluate(() => nt.ride.depart()); await p.waitForTimeout(700); s6 = await q(); ok('he gets down as you leave, and says good night', !s6.aboard && s6.slip.includes('Good night, conductor'), s6.slip);
 await p.getByRole('button', { name: 'Field journal' }).click(); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight'); await p.waitForTimeout(600); ok('the page is finished, with a drawing', (await p.locator('.leaf.left').textContent()).includes('asked him') && await p.locator('.leaf.left .pic canvas').count() === 1); await p.screenshot({ path: 'shots/bench.png' }); await p.keyboard.press('Escape');
-const after = await p.evaluate(() => { const keep = JSON.stringify(nt.save.data); let n = 0, odd = 0; for (let i = 0; i < 400; i++) { const at = ['mossgate', 'saint-alder', 'resin-mill', 'highlonely'][i % 4]; const { on } = nt.callAt(at); if (nt.questsAt(at).length) odd++; for (const s of on) if (s.id === 'osric') { n++; if (!s.to) odd++; } } Object.assign(nt.save.data, JSON.parse(keep)); nt.save.patch({}); return { n, odd }; });
+const after = await p.evaluate(() => { const keep = JSON.stringify(nt.save.data); let n = 0, odd = 0; const every = ['mossgate', 'saint-alder', 'resin-mill', 'highlonely', 'brinewick', 'cockle-steps', 'wreckers-rest']; for (let i = 0; i < 400; i++) { const at = every[i % 7]; const { on } = nt.callAt(at); if (nt.questsAt(at).length) odd++; for (const s of on) if (s.id === 'osric') { n++; if (!s.to) odd++; } } Object.assign(nt.save.data, JSON.parse(keep)); nt.save.patch({}); return { n, odd }; });
 ok('afterwards he rides again like anybody, and the quest stays done', after.n > 3 && !after.odd, JSON.stringify(after));
 await p.unroute('**/localhost:11434/**'); errs.splice(errsQ, errs.length, ...errs.slice(errsQ).filter((e) => !/Failed to load resource/.test(e)));
 
@@ -228,6 +228,23 @@ await p.keyboard.press('Escape'); const before2 = await p.evaluate(() => nt.save
 await p.evaluate(() => nt.save.patch({ tip: true, journal: {} })); ok('a tip-off brings the rarest thing next', await p.evaluate(() => { nt.ride.running = true; nt.ride.metres = 1500; nt.train.speed = 18; for (let i = 0; i < 40; i++) { nt.ride.metres = 1500; const s = nt.spotter.tick(1, 23, 'clear', false); if (s) return s.id === 'aurora' && !nt.save.data.tip; } return false; }));
 await p.evaluate(() => { const { ride: r, train } = nt; r.metres = r.length - 8; train.speed = 2; }); await p.waitForFunction(() => !nt.ride.running, null, { timeout: 20000 }); await p.waitForTimeout(400); ok('a new stub pays three', await p.evaluate(() => nt.save.data.glims) === before2 + 3);
 await p.evaluate(() => { nt.save.patch({ aboard: [{ id: 'bram', from: 'mossgate', to: 'resin-mill', punched: false }] }); }); await p.waitForTimeout(200); await p.route('**/localhost:11434/**', (r) => r.abort()); const eD = errs.length; await p.getByRole('button', { name: /Bram/ }).click(); await p.waitForTimeout(300); await p.getByRole('button', { name: /Punch the ticket/ }).click(); await p.waitForTimeout(700); ok('a punched ticket pays one', await p.evaluate(() => nt.save.data.glims) === before2 + 4); await p.keyboard.press('Escape'); await p.unroute('**/localhost:11434/**'); errs.splice(eD, errs.length, ...errs.slice(eD).filter((e) => !/Failed to load/.test(e)));
+
+// ---- the Salt Coast ----
+await p.evaluate(() => { nt.save.patch = () => {}; localStorage.clear(); }); await p.goto('http://localhost:5420/?hour=21&weather=clear'); await p.waitForSelector('#app.ready');
+const n8 = Date.now(), st8 = { first: n8, last: n8, count: 1 };
+ok('the coast is shut until the valley is collected', await p.evaluate(() => nt.world.exits('mossgate', null).length === 1));
+await p.evaluate((s) => { nt.save.patch({ stubs: { mossgate: s, 'saint-alder': s, 'resin-mill': s } }); const { ride: r, train, world } = nt; r.track = world.track('ridge-loop'); r.from = 'resin-mill'; r.running = true; r.metres = r.length - 8; train.speed = 2; }, st8);
+await p.waitForFunction(() => !nt.ride.running, null, { timeout: 20000 }); await p.waitForTimeout(600);
+ok('the last valley stub brings a telegram', (await p.locator('.telegram').textContent()).includes('SALT COAST LINE OPEN') && (await p.locator('.telegram').textContent()).includes('MOSSGATE') && await p.evaluate(() => nt.world.exits('mossgate', null).length === 2));
+await p.locator('.telegram').click(); ok('which folds away', await p.locator('.telegram').isHidden());
+await p.evaluate(() => { const { ride: r, train, world } = nt; r.choice = null; r.track = world.track('tideway'); r.from = 'mossgate'; r.running = true; r.metres = r.length * 0.56; train.speed = 18; });
+await p.waitForTimeout(500); ok('a tunnel darkens the window between lines', +(await p.evaluate(() => document.querySelector('.tunnel').style.opacity)) > 0.3);
+await p.waitForTimeout(4000); ok('and the coast is outside when it lifts', await p.evaluate(() => nt.line.id === 'salt-coast' && document.querySelector('.plate').textContent === 'Salt Coast Line' && +document.querySelector('.tunnel').style.opacity === 0 && Number.isFinite(nt.train.odo)));
+await p.evaluate(() => { const { ride: r, train } = nt; r.metres = r.length - 8; train.speed = 2; }); await p.waitForFunction(() => !nt.ride.running, null, { timeout: 20000 }); await p.waitForTimeout(500);
+ok('Brinewick stamps a Salt Coast stub', (await p.locator('.stub.live').textContent()).includes('Brinewick') && (await p.locator('.stub.live').textContent()).includes('Salt Coast'));
+await p.getByRole('button', { name: 'Stub album' }).click(); await p.getByRole('button', { name: 'Next line' }).click(); ok('the album has a page for the coast', (await p.locator('.album .head').textContent()) === 'Salt Coast, 1 of 3'); await p.keyboard.press('Escape');
+ok('the coast has its own sightings', await p.evaluate(() => nt.spotter.eligible(23, 'fog').map((s) => s.id).sort().join() === 'ghost-train,lighthouse,whale'));
+const legs8 = await p.evaluate(() => { const { world, ride: r } = nt; return ['tideway', 'shingle', 'lightward'].map((id) => { r.track = world.track(id); r.from = r.track.a; return +(r.length / 18 / 60).toFixed(1); }); }); ok('coast legs are real-length', legs8.every((m) => m >= 4.5 && m <= 18), legs8.join(', ') + ' min at cruise');
 
 // ---- a save from step 2 ----
 await p.evaluate(() => { nt.save.patch = () => {}; const s = { first: 5, last: 5, count: 2 }; localStorage.setItem('night-train', JSON.stringify({ v: 1, volume: 0.4, lamp: true, ride: { line: 'pine-valley', at: 2, dir: 1, metres: 900 }, stubs: { mossgate: s, 'saint-alder': s, 'resin-mill': s }, unstamped: null })); });

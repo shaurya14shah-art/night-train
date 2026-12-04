@@ -1,6 +1,6 @@
 import { content, type PassengerSpec, type TalkNode } from './content';
 import { save, type Line, type Person, type Seat } from './save';
-import { world } from './world';
+import { lineDone, world } from './world';
 
 export const SEATS = 4;
 const byId = new Map(content.passengers.map((p) => [p.id, p]));
@@ -9,6 +9,8 @@ for (const p of content.passengers) {
   for (const [k, n] of Object.entries(p.tree)) for (const c of n.choices ?? []) if (!p.tree[c.to]) throw new Error(`Passenger "${p.id}", "${k}": no reply called "${c.to}"`);
 }
 export const passenger = (id: string): PassengerSpec | undefined => byId.get(id);
+/** Somewhere you can actually take them: its line is open. */
+const reachable = (id: string) => { const l = content.lines.get(world.lineAt(id)); return !l?.opens || lineDone(l.opens); };
 export const person = (id: string): Person => save.data.people[id] ?? { rides: 0, met: 0, last: 0, lastTo: '', talk: [], flags: [] };
 const keep = (id: string, p: Partial<Person>) => save.patch({ people: { ...save.data.people, [id]: { ...person(id), ...p } } });
 
@@ -25,10 +27,10 @@ export function callAt(station: string, rand = Math.random): { off: Seat[]; on: 
   const gone = new Set([...stay, ...off].map((s) => s.id));
   const free = (p: PassengerSpec) => !p.quest || (save.data.quests[p.quest]?.when.length ?? 0) > (content.quests.find((q) => q.id === p.quest)?.steps.length ?? 0);
   const room = content.quests.some((q) => !save.data.quests[q.id]) ? SEATS - 1 : SEATS;                                // keep a seat for a story that hasn't begun
-  const waiting = content.passengers.filter((p) => free(p) && p.boards.includes(station) && !gone.has(p.id) && p.to.some((t) => t !== station))
+  const waiting = content.passengers.filter((p) => free(p) && p.boards.includes(station) && !gone.has(p.id) && p.to.some((t) => t !== station && reachable(t)))
     .map((p) => ({ p, k: rand() - Math.min(0.5, (now - person(p.id).last) / 864e5) })).sort((a, b) => a.k - b.k);      // whoever has been away longest is likeliest
   for (const { p } of waiting.slice(0, Math.min(want, room - stay.length))) {
-    const to = p.to.filter((t) => t !== station); on.push({ id: p.id, from: station, to: to[Math.floor(rand() * to.length)], punched: false });
+    const to = p.to.filter((t) => t !== station && reachable(t)); on.push({ id: p.id, from: station, to: to[Math.floor(rand() * to.length)], punched: false });
     if (!person(p.id).met) keep(p.id, { met: now });
   }
   save.patch({ aboard: [...stay, ...on] });
